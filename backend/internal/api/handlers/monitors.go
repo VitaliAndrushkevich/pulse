@@ -396,7 +396,7 @@ func (h *MonitorHandler) Put(c *gin.Context) {
 
 	// Acquire row-level lock on the monitor (SELECT FOR UPDATE).
 	// This prevents concurrent modifications from corrupting tag state.
-	_, lockErr := qtx.GetMonitorForUpdate(ctx, id)
+	existing, lockErr := qtx.GetMonitorForUpdate(ctx, id)
 	if lockErr != nil && !errors.Is(lockErr, pgx.ErrNoRows) {
 		// Check for lock conflict / serialization failure.
 		var pgErr *pgconn.PgError
@@ -406,6 +406,21 @@ func (h *MonitorHandler) Put(c *gin.Context) {
 		}
 		apiError(c, http.StatusInternalServerError, "DB_ERROR", "failed to lock monitor for update")
 		return
+	}
+
+	// Stored credentials are sent to whatever the monitor points at. Only an
+	// administrator may repoint a monitor that already holds credentials;
+	// otherwise a non-admin could redirect the secret to a server they control.
+	if lockErr == nil && c.GetString("role") != "admin" && (existing.Type != req.Type || existing.Target != req.Target) {
+		creds, credErr := qtx.ListCredentialsByMonitorID(ctx, id)
+		if credErr != nil {
+			apiError(c, http.StatusInternalServerError, "DB_ERROR", "failed to check monitor credentials")
+			return
+		}
+		if credentialedChangeBlocked(c.GetString("role"), existing, req.Type, req.Target, len(creds)) {
+			apiError(c, http.StatusForbidden, "CREDENTIALS_LOCKED", "only an administrator can change the type or target of a monitor with stored credentials")
+			return
+		}
 	}
 
 	// Upsert the monitor.
@@ -518,6 +533,15 @@ func validateRetentionDays(days *int32) (int32, error) {
 // monitorResponseForViewer hides free-form protocol configuration from viewers.
 // Headers, metadata, and request payloads can contain credentials under arbitrary
 // names, so filtering known secret keys would leave an unsafe response surface.
+// credentialedChangeBlocked reports whether a non-admin update would repoint a
+// monitor (type or target) that holds stored credentials.
+func credentialedChangeBlocked(role string, existing db.Monitor, newType, newTarget string, credentialCount int) bool {
+	if role == "admin" || credentialCount == 0 {
+		return false
+	}
+	return existing.Type != newType || existing.Target != newTarget
+}
+
 func monitorResponseForViewer(c *gin.Context, m db.Monitor, monitorTags []db.MonitorTag) monitorResponse {
 	resp := toMonitorResponseWithTags(m, monitorTags)
 	if c.GetString("role") == "read_only" {

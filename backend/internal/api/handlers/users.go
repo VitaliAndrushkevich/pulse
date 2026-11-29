@@ -45,7 +45,9 @@ func (h *UserHandler) Register(r *gin.RouterGroup) {
 	r.PATCH("/users/:id", h.Update)
 	r.POST("/users/:id/reset-password", h.ResetPassword)
 }
-func validRole(role string) bool { return role == "admin" || role == "read_only" }
+func validRole(role string) bool {
+	return role == "admin" || role == "read_write" || role == "read_only"
+}
 func (h *UserHandler) List(c *gin.Context) {
 	page, limit, paginationErr := parseStrictPagination(c)
 	if paginationErr != "" {

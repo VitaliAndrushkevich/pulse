@@ -412,6 +412,11 @@ paths:
     put:
       operationId: putMonitor
       summary: Create or update a monitor (idempotent)
+      description: >
+        Requires the `admin` or `read_write` role. For a monitor that already has
+        stored credentials, changing `type` or `target` requires `admin`; other
+        roles receive `403 CREDENTIALS_LOCKED`, because credentials are sent to
+        the monitor's current target.
       tags: [Monitors]
       parameters:
         - $ref: "#/components/parameters/MonitorID"
@@ -423,7 +428,13 @@ paths:
               $ref: "#/components/schemas/PutMonitorRequest"
       responses:
         "403":
-          $ref: "#/components/responses/Forbidden"
+          description: >
+            FORBIDDEN (insufficient role) or CREDENTIALS_LOCKED (non-admin tried to
+            change type or target of a monitor with stored credentials).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "200":
           description: Monitor created or updated
           content:
@@ -1029,7 +1040,10 @@ paths:
   /tokens:
     get:
       operationId: listTokens
-      summary: List API tokens
+      summary: List own API tokens
+      description: >
+        Available to every authenticated role. Returns only tokens owned by the caller.
+        An API token inherits the current role of its owner.
       tags: [Tokens]
       parameters:
         - $ref: "#/components/parameters/Page"
@@ -2251,7 +2265,7 @@ components:
           format: email
         role:
           type: string
-          enum: [admin, read_only]
+          enum: [admin, read_write, read_only]
         enabled:
           type: boolean
         must_change_password:
@@ -2289,14 +2303,14 @@ components:
           description: Administrator-assigned temporary password, 8–72 bytes
         role:
           type: string
-          enum: [admin, read_only]
+          enum: [admin, read_write, read_only]
     UpdateUserRequest:
       type: object
       minProperties: 1
       properties:
         role:
           type: string
-          enum: [admin, read_only]
+          enum: [admin, read_write, read_only]
         enabled:
           type: boolean
     ResetUserPasswordRequest:

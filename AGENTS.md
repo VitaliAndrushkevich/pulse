@@ -53,6 +53,7 @@ Core outcomes:
 - Store API tokens as `bcrypt` hashes; raw token shown only at creation.
 - Sanitize logs: strip auth headers and known secret fields.
 - Combined auth: endpoints accept both JWT (session) and Bearer API token (programmatic) — `combinedAuth` in `backend/internal/api/router.go`.
+- Roles (`users.role`): `admin`, `read_write`, `read_only`. One policy function, `allowed()` in `backend/internal/api/router.go` (table-tested in `authorization_test.go`): reads for every role; writes for `admin` and `read_write`; `/users`, `/notifications/*` and `*/credentials*` admin only; `/tokens` open to every role for own tokens, creation needs a JWT session. API tokens use the owner's live role; there are no token scopes or service accounts. Frontend mirrors this with `canWrite()` / `isAdmin()` (`frontend/src/lib/stores/auth.svelte.ts`) and `frontend/src/lib/access.ts`. A new route or role change must update `allowed()`, its tests, `openapi.yaml`, and `access.ts` together.
 - WS auth uses constant-time comparison with dummy bcrypt hash on failure (timing-safe).
 - `make rotate-key` re-encrypts legacy secrets, monitor credentials, SMTP passwords, webhook headers, and native channel credentials in one transaction. Stop all Pulse writers before rotation; see `docs/NOTIFICATIONS.md`.
 

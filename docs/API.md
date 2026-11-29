@@ -42,10 +42,26 @@ or through these endpoints:
 | `PATCH /users/{id}` | Update `role` and/or `enabled`; admin only |
 | `POST /users/{id}/reset-password` | Assign temporary `password`; admin only |
 
-Paths in this table are relative to `/api/v1`. Roles are `admin` and `read_only`.
-Read-only users can view monitoring data but cannot change resources or access
-user management, notification configuration, credentials, or API-token management.
-Monitor settings are redacted to `{}` for read-only users.
+Paths in this table are relative to `/api/v1`. Roles are `admin`, `read_write`, and `read_only`.
+
+| Action | `read_only` | `read_write` | `admin` |
+| --- | --- | --- | --- |
+| View monitors, heartbeats, tags, incidents | yes | yes | yes |
+| Create, edit, delete monitors, heartbeats, tags | no | yes | yes |
+| Users, notification channels, SMTP, credentials | no | no | yes |
+| Manage own API tokens | yes | yes | yes |
+
+Monitor settings are redacted to `{}` for read-only users only.
+
+A monitor that holds stored credentials can only be repointed by an admin:
+`PUT /monitors/{id}` from another role that changes `type` or `target` returns
+`403 CREDENTIALS_LOCKED`. Credentials are sent to the monitor's current target,
+so this stops a `read_write` user from redirecting a secret to their own server.
+
+Every role manages its own API tokens (`GET`, `POST`, `DELETE /tokens`). Creating
+a token requires a JWT session: a request authenticated by an API token gets
+`403 FORBIDDEN`. A token has no scopes of its own and uses its owner's current
+role on every request.
 
 Creation and administrative password resets set `must_change_password: true`.
 That user must call `PUT /auth/password` with `current_password` and a different
@@ -221,7 +237,7 @@ An unknown, malformed, or rotated token returns a minimal `404`.
 | `GET` | `/api/v1/monitors/{id}/incidents` | Per-monitor incidents |
 | `POST` | `/api/v1/secrets` | Create a secret |
 | `GET` | `/api/v1/secrets` | List secrets (values redacted) |
-| `POST` | `/api/v1/tokens` | Create API token |
+| `POST` | `/api/v1/tokens` | Create own API token (JWT session required, any role) |
 | `POST` | `/api/v1/monitors/{id}/proto-source` | Upload proto files for gRPC monitor |
 | `POST` | `/api/v1/monitors/{id}/proto-source/reflect` | Trigger Server Reflection for gRPC monitor |
 | `GET` | `/api/v1/monitors/{id}/proto-source` | Get proto source metadata |
