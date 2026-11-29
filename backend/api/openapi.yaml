@@ -1029,7 +1029,10 @@ paths:
   /tokens:
     get:
       operationId: listTokens
-      summary: List API tokens
+      summary: List own API tokens
+      description: >
+        Available to every authenticated role. Returns only tokens owned by the caller.
+        An API token inherits the current role of its owner.
       tags: [Tokens]
       parameters:
         - $ref: "#/components/parameters/Page"
@@ -2251,7 +2254,7 @@ components:
           format: email
         role:
           type: string
-          enum: [admin, read_only]
+          enum: [admin, read_write, read_only]
         enabled:
           type: boolean
         must_change_password:
@@ -2289,14 +2292,14 @@ components:
           description: Administrator-assigned temporary password, 8–72 bytes
         role:
           type: string
-          enum: [admin, read_only]
+          enum: [admin, read_write, read_only]
     UpdateUserRequest:
       type: object
       minProperties: 1
       properties:
         role:
           type: string
-          enum: [admin, read_only]
+          enum: [admin, read_write, read_only]
         enabled:
           type: boolean
     ResetUserPasswordRequest:
