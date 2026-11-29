@@ -69,7 +69,7 @@ Core outcomes:
 - Prefer explicit interfaces and small packages over global shared state.
 - Use `sqlc` generated queries instead of ORM abstractions.
 - Fail fast during startup when dependencies are not reachable.
-- Go 1.26, `gin` v1.12, `pgx/v5`, `gorilla/websocket`, `golang-jwt/jwt/v5`. Exact versions: `backend/go.mod`.
+- Go 1.27, `gin` v1.12, `pgx/v5`, `gorilla/websocket`, `golang-jwt/jwt/v5`. Exact versions: `backend/go.mod`.
 - Prometheus metrics via `prometheus/client_golang`.
 - Migrations via `golang-migrate/v4`.
 - Property-based tests use `pgregory.net/rapid` (backend and MCP).
@@ -223,8 +223,8 @@ Source of truth: `backend/internal/config/config.go`, `backend/cmd/pulse/main.go
 When adding an env var, update this table, `.env.example`, and README in the same change.
 
 ## Infrastructure & CI
-- Compose: `docker-compose.dev.yml` (backend `golang:1.26` + `node:lts-alpine` frontend + TimescaleDB pg17), `docker-compose.yml` (published image + TimescaleDB). Postgres creds: `pulse:pulse@localhost:5432/pulse`.
-- `Dockerfile`: `node:lts-alpine` → `golang:1.26-alpine` → distroless.
+- Compose: `docker-compose.dev.yml` (backend `golang:1.27.4` + `node:lts-alpine` frontend + TimescaleDB pg17), `docker-compose.yml` (published image + TimescaleDB). Postgres creds: `pulse:pulse@localhost:5432/pulse`.
+- `Dockerfile`: `node:lts-alpine` → `golang:1.27.4-alpine` → distroless.
 - ICMP monitoring requires `CAP_NET_RAW` (granted via `cap_add: [NET_RAW]` in docker-compose). Falls back to unprivileged UDP ICMP on Linux 3.0+ when available.
 
 | Workflow | Trigger | Does |
