@@ -77,8 +77,12 @@
     { href: '/monitors', key: 'nav.monitors', icon: 'M3 12h4l3-8 4 16 3-8h4' },
     { href: '/heartbeats', key: 'nav.heartbeats', icon: 'M12 3v4 M12 17v4 M3 12h4 M17 12h4 M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8' },
     { href: '/notifications', key: 'nav.notifications', icon: 'M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9 M10 21h4' },
+    { href: '/discovery', key: 'nav.discovery', icon: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14 M21 21l-4.3-4.3' },
     { href: '/settings', key: 'nav.settings', icon: 'M4 7h16 M4 17h16 M9 4v6 M15 14v6' }
   ] as const;
+
+  // Pages only administrators may open; mirrors isAdminRoute in access.ts.
+  const adminOnlyLinks: readonly string[] = ['/notifications', '/discovery'];
 
   // Create the WS client at module level (once per layout lifecycle)
   const wsClient = createWsClient({
@@ -188,7 +192,7 @@
       </div>
       <div class="rail-caption">{t('shell.navigation')}</div>
       <nav id="main-navigation" aria-label={t('shell.navigation')} class="rail-links">
-        {#each navLinks.filter((link) => link.href !== '/notifications' || isAdmin()) as link (link.href)}
+        {#each navLinks.filter((link) => !adminOnlyLinks.includes(link.href) || isAdmin()) as link (link.href)}
           {@const active = link.href === '/'
             ? currentPath === '/'
             : currentPath === link.href || currentPath.startsWith(link.href + '/')}

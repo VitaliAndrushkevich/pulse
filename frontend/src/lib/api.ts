@@ -7,7 +7,10 @@ import type {
   NotificationChannel, AwsCredential, CreateAwsCredentialRequest, UpdateAwsCredentialRequest, AwsCredentialTestResult, NotificationChannelType, ChannelBinding, TriggerCondition,
   TemplateVariableGroup, SMTPSettings, SMTPSettingsRequest, TestChannelResult, TestSMTPResult,
   EmailChannelConfig, WebhookChannelConfig, NotificationChannelConfig,
-  Heartbeat, HeartbeatBinding, HeartbeatTriggerCondition, HeartbeatHistoryResponse
+  Heartbeat, HeartbeatBinding, HeartbeatTriggerCondition, HeartbeatHistoryResponse,
+  DiscoverySource, DiscoverySourceInput, DiscoveredResource, DiscoveryResourceState,
+  DiscoveryPreviewResult, DiscoveryPreviewInput, DiscoveryTestResult, DiscoveryImportResult,
+  DiscoveryScanStarted, DiscoveryStateChangeResult
 } from '#lib/types.ts';
 
 // ---------------------------------------------------------------------------
@@ -244,6 +247,15 @@ export async function apiRequest<T>(
   // Handle 204 No Content
   if (response.status === 204) {
     return undefined as unknown as T;
+  }
+
+  // 202 Accepted may carry no body (e.g. discovery scan trigger)
+  if (response.status === 202) {
+    try {
+      return (await response.json()) as T;
+    } catch {
+      return undefined as unknown as T;
+    }
   }
 
   // Parse successful response
@@ -1107,5 +1119,97 @@ export async function testAwsCredential(id: string): Promise<AwsCredentialTestRe
     `/aws-credentials/${encodeURIComponent(id)}/test`,
     undefined,
     AWS_OPTIONS
+  );
+}
+
+// ---------------------------------------------------------------------------
+// AWS ALB/NLB discovery (admin only). Error toasts are skipped: callers render
+// a localized message from the error code instead.
+// ---------------------------------------------------------------------------
+
+const DISCOVERY_OPTIONS: RequestOptions = { skipToast: true };
+const discoveryPath = (id: string): string => `/discovery-sources/${encodeURIComponent(id)}`;
+
+/** GET /api/v1/discovery-sources?page=&limit= */
+export async function listDiscoverySources(
+  page: number = 1,
+  limit: number = 20
+): Promise<PaginatedList<DiscoverySource>> {
+  return apiRequest<PaginatedList<DiscoverySource>>(
+    'GET', `/discovery-sources?page=${page}&limit=${limit}`, undefined, DISCOVERY_OPTIONS
+  );
+}
+
+/** GET /api/v1/discovery-sources/:id */
+export async function getDiscoverySource(id: string): Promise<DiscoverySource> {
+  return apiRequest<DiscoverySource>('GET', discoveryPath(id), undefined, DISCOVERY_OPTIONS);
+}
+
+/** POST /api/v1/discovery-sources */
+export async function createDiscoverySource(data: DiscoverySourceInput): Promise<DiscoverySource> {
+  return apiRequest<DiscoverySource>('POST', '/discovery-sources', data, DISCOVERY_OPTIONS);
+}
+
+/** PUT /api/v1/discovery-sources/:id — omitted external_id keeps it, "" clears it */
+export async function updateDiscoverySource(id: string, data: DiscoverySourceInput): Promise<DiscoverySource> {
+  return apiRequest<DiscoverySource>('PUT', discoveryPath(id), data, DISCOVERY_OPTIONS);
+}
+
+/** DELETE /api/v1/discovery-sources/:id — created monitors are kept */
+export async function deleteDiscoverySource(id: string): Promise<void> {
+  return apiRequest<void>('DELETE', discoveryPath(id), undefined, DISCOVERY_OPTIONS);
+}
+
+/** POST /api/v1/discovery-sources/:id/scan — 202 {status:'started'}; 409 SCAN_IN_PROGRESS; 429 SCAN_BUSY; 503 SERVICE_UNAVAILABLE */
+export async function scanDiscoverySource(id: string): Promise<DiscoveryScanStarted> {
+  return apiRequest<DiscoveryScanStarted>('POST', `${discoveryPath(id)}/scan`, undefined, DISCOVERY_OPTIONS);
+}
+
+/** POST /api/v1/discovery-sources/:id/test — STS GetCallerIdentity check */
+export async function testDiscoverySource(id: string): Promise<DiscoveryTestResult> {
+  return apiRequest<DiscoveryTestResult>('POST', `${discoveryPath(id)}/test`, undefined, DISCOVERY_OPTIONS);
+}
+
+/**
+ * POST /api/v1/discovery-sources/preview — draft config, nothing is persisted.
+ * `source_id` makes the server reuse that source's stored external id when
+ * `external_id` is omitted.
+ */
+export async function previewDiscoverySource(data: DiscoveryPreviewInput): Promise<DiscoveryPreviewResult> {
+  return apiRequest<DiscoveryPreviewResult>('POST', '/discovery-sources/preview', data, DISCOVERY_OPTIONS);
+}
+
+/** GET /api/v1/discovery-sources/:id/resources?state=&page=&limit= */
+export async function listDiscoveryResources(
+  id: string,
+  query: { state?: DiscoveryResourceState; page?: number; limit?: number } = {}
+): Promise<PaginatedList<DiscoveredResource>> {
+  const params = new URLSearchParams();
+  if (query.state) params.set('state', query.state);
+  params.set('page', String(query.page ?? 1));
+  params.set('limit', String(query.limit ?? 50));
+  return apiRequest<PaginatedList<DiscoveredResource>>(
+    'GET', `${discoveryPath(id)}/resources?${params.toString()}`, undefined, DISCOVERY_OPTIONS
+  );
+}
+
+/** POST /api/v1/discovery-sources/:id/resources/import (max 100 ids) */
+export async function importDiscoveryResources(id: string, resourceIds: string[]): Promise<DiscoveryImportResult> {
+  return apiRequest<DiscoveryImportResult>(
+    'POST', `${discoveryPath(id)}/resources/import`, { resource_ids: resourceIds }, DISCOVERY_OPTIONS
+  );
+}
+
+/** POST /api/v1/discovery-sources/:id/resources/ignore */
+export async function ignoreDiscoveryResources(id: string, resourceIds: string[]): Promise<DiscoveryStateChangeResult> {
+  return apiRequest<DiscoveryStateChangeResult>(
+    'POST', `${discoveryPath(id)}/resources/ignore`, { resource_ids: resourceIds }, DISCOVERY_OPTIONS
+  );
+}
+
+/** POST /api/v1/discovery-sources/:id/resources/unignore */
+export async function unignoreDiscoveryResources(id: string, resourceIds: string[]): Promise<DiscoveryStateChangeResult> {
+  return apiRequest<DiscoveryStateChangeResult>(
+    'POST', `${discoveryPath(id)}/resources/unignore`, { resource_ids: resourceIds }, DISCOVERY_OPTIONS
   );
 }

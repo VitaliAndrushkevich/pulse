@@ -2,9 +2,9 @@ import type { User } from './types';
 
 /** Shared UI policy. API middleware independently enforces every permission. */
 
-/** Pages only administrators may open (notification channels). */
+/** Pages only administrators may open (notification channels, AWS discovery). */
 export function isAdminRoute(path: string): boolean {
-  return path === '/notifications' || path.startsWith('/notifications/');
+  return ['/notifications', '/discovery'].some((root) => path === root || path.startsWith(root + '/'));
 }
 
 /** Pages that edit monitors or heartbeats: administrators and read_write users. */
