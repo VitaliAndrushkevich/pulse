@@ -122,3 +122,21 @@ func TestWithRegionDoesNotMutateOriginal(t *testing.T) {
 		t.Fatal("region leaked between resolvers")
 	}
 }
+
+func TestAWSConfigUsesRequestedRegionAndLeavesResolverUnchanged(t *testing.T) {
+	r := New(Options{Loader: okLoader, Decrypter: fixedDecrypter, Region: "us-east-1"})
+	id := uuid.New()
+	cfg, err := r.AWSConfig(context.Background(), id, "eu-west-1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Region != "eu-west-1" {
+		t.Fatalf("region %q", cfg.Region)
+	}
+	if again, _ := r.Config(context.Background(), &id); again.Region != "us-east-1" {
+		t.Fatal("resolver region mutated")
+	}
+	if _, err := r.AWSConfig(context.Background(), id, ""); !errors.Is(err, ErrRegionRequired) {
+		t.Fatalf("empty region: %v", err)
+	}
+}

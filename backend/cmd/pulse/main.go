@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"log"
 	"os"
 	"os/signal"
@@ -9,9 +10,12 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/prometheus/client_golang/prometheus"
 
 	"github.com/VitaliAndrushkevich/pulse/internal/api"
+	"github.com/VitaliAndrushkevich/pulse/internal/awscreds"
 	"github.com/VitaliAndrushkevich/pulse/internal/config"
 	"github.com/VitaliAndrushkevich/pulse/internal/crypto"
 	"github.com/VitaliAndrushkevich/pulse/internal/heartbeat"
@@ -146,7 +150,23 @@ func main() {
 		log.Printf("startup: SMTP client configured for notification dispatcher")
 	}
 	dispatcher.SetWebhookDeliverFn(webhook.DeliverFromRaw)
-	dispatcher.SetNativeDeliverFn(native.Deliver)
+	// SNS resolves stored AWS credentials per delivery; secrets are never cached.
+	awsResolver := awscreds.New(awscreds.Options{
+		Loader: func(ctx context.Context, id uuid.UUID) (awscreds.Record, error) {
+			row, err := queries.GetAWSCredential(ctx, id)
+			if errors.Is(err, pgx.ErrNoRows) {
+				return awscreds.Record{}, awscreds.ErrNotFound
+			}
+			if err != nil {
+				return awscreds.Record{}, awscreds.ErrLoad
+			}
+			return awscreds.Record{AccessKeyIDEnc: row.AccessKeyIDEnc, SecretAccessKeyEnc: row.SecretAccessKeyEnc}, nil
+		},
+		Decrypter: func(ct []byte) ([]byte, error) { return crypto.Decrypt(secretKey, ct) },
+		Region:    "us-east-1", // overridden per delivery from the topic ARN
+	})
+	nativeDeliver := native.NewDeliverFn(awsResolver)
+	dispatcher.SetNativeDeliverFn(nativeDeliver)
 
 	dispatcher.Start()
 	log.Printf("startup: notification dispatcher started (%d workers, drain timeout %s)", notifWorkers, notifDrainTimeout)
@@ -194,6 +214,7 @@ func main() {
 		Queries:         queries,
 		Pool:            pool,
 		SecretKey:       secretKey,
+		NativeDeliver:   nativeDeliver,
 		JWTSecret:       jwtSecret,
 		JWTExpiry:       jwtExpiry,
 		TimescaleStore:  timescaleStore,

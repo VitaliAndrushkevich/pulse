@@ -19,6 +19,7 @@ import (
 	"github.com/VitaliAndrushkevich/pulse/internal/frontend"
 	"github.com/VitaliAndrushkevich/pulse/internal/heartbeat"
 	"github.com/VitaliAndrushkevich/pulse/internal/hub"
+	"github.com/VitaliAndrushkevich/pulse/internal/notification/native"
 	smtpclient "github.com/VitaliAndrushkevich/pulse/internal/notification/smtp"
 	db "github.com/VitaliAndrushkevich/pulse/internal/store/postgres"
 	"github.com/VitaliAndrushkevich/pulse/internal/store/timescale"
@@ -37,6 +38,7 @@ type Deps struct {
 	PromRegistry    *prometheus.Registry
 	Hub             *hub.Hub
 	SMTPClient      *smtpclient.Client // nil if SMTP not configured
+	NativeDeliver   native.DeliverFn   // native providers incl. SNS; nil keeps the default (SNS fails closed)
 	DevMode         bool
 	OpenAPIDir      string // directory containing openapi.yaml, used for swagger in dev mode
 	BaseURL         string // public base URL for notification links
@@ -152,6 +154,7 @@ func NewRouter(deps Deps) *gin.Engine {
 	// Notification channels and bindings (notification-channels).
 	notifChannelHandler := handlers.NewNotificationChannelHandler(deps.Queries, deps.SecretKey, deps.BaseURL)
 	notifChannelHandler.SetPool(deps.Pool)
+	notifChannelHandler.SetNativeDeliverFn(deps.NativeDeliver)
 	if deps.SMTPClient != nil {
 		notifChannelHandler.SetSMTPClient(deps.SMTPClient)
 	}

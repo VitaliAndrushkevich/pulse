@@ -25,6 +25,10 @@ func Deliver(ctx context.Context, kind string, raw json.RawMessage, key []byte, 
 }
 
 func deliverWithClient(ctx context.Context, client *http.Client, kind string, raw json.RawMessage, key []byte, data notification.TemplateData, deliveryID uuid.UUID) error {
+	if kind == "sns" {
+		// SNS needs an AWS credential resolver; see NewDeliverFn.
+		return errSNSNotConfigured()
+	}
 	cfg, _, err := decode(raw)
 	if err != nil || !IsType(kind) {
 		return notification.NewNonRetryableError(fmt.Errorf("invalid native notification configuration"))

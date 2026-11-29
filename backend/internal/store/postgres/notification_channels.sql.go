@@ -95,19 +95,25 @@ func (q *Queries) CreateBinding(ctx context.Context, arg CreateBindingParams) (C
 }
 
 const createChannel = `-- name: CreateChannel :one
-INSERT INTO notification_channels (name, channel_type, config)
-VALUES ($1, $2, $3)
-RETURNING id, name, channel_type, config, created_at, updated_at
+INSERT INTO notification_channels (name, channel_type, config, aws_credential_id)
+VALUES ($1, $2, $3, $4)
+RETURNING id, name, channel_type, config, created_at, updated_at, aws_credential_id
 `
 
 type CreateChannelParams struct {
-	Name        string          `db:"name" json:"name"`
-	ChannelType string          `db:"channel_type" json:"channel_type"`
-	Config      json.RawMessage `db:"config" json:"config"`
+	Name            string          `db:"name" json:"name"`
+	ChannelType     string          `db:"channel_type" json:"channel_type"`
+	Config          json.RawMessage `db:"config" json:"config"`
+	AwsCredentialID pgtype.UUID     `db:"aws_credential_id" json:"aws_credential_id"`
 }
 
 func (q *Queries) CreateChannel(ctx context.Context, arg CreateChannelParams) (NotificationChannel, error) {
-	row := q.db.QueryRow(ctx, createChannel, arg.Name, arg.ChannelType, arg.Config)
+	row := q.db.QueryRow(ctx, createChannel,
+		arg.Name,
+		arg.ChannelType,
+		arg.Config,
+		arg.AwsCredentialID,
+	)
 	var i NotificationChannel
 	err := row.Scan(
 		&i.ID,
@@ -116,6 +122,7 @@ func (q *Queries) CreateChannel(ctx context.Context, arg CreateChannelParams) (N
 		&i.Config,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.AwsCredentialID,
 	)
 	return i, err
 }
@@ -168,7 +175,7 @@ func (q *Queries) GetBinding(ctx context.Context, id uuid.UUID) (ChannelBinding,
 }
 
 const getChannel = `-- name: GetChannel :one
-SELECT id, name, channel_type, config, created_at, updated_at FROM notification_channels
+SELECT id, name, channel_type, config, created_at, updated_at, aws_credential_id FROM notification_channels
 WHERE id = $1
 `
 
@@ -182,12 +189,13 @@ func (q *Queries) GetChannel(ctx context.Context, id uuid.UUID) (NotificationCha
 		&i.Config,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.AwsCredentialID,
 	)
 	return i, err
 }
 
 const getChannelForUpdate = `-- name: GetChannelForUpdate :one
-SELECT id, name, channel_type, config, created_at, updated_at FROM notification_channels WHERE id = $1 FOR UPDATE
+SELECT id, name, channel_type, config, created_at, updated_at, aws_credential_id FROM notification_channels WHERE id = $1 FOR UPDATE
 `
 
 func (q *Queries) GetChannelForUpdate(ctx context.Context, id uuid.UUID) (NotificationChannel, error) {
@@ -200,6 +208,7 @@ func (q *Queries) GetChannelForUpdate(ctx context.Context, id uuid.UUID) (Notifi
 		&i.Config,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.AwsCredentialID,
 	)
 	return i, err
 }
@@ -390,7 +399,7 @@ func (q *Queries) ListBindingsByMonitorPaginated(ctx context.Context, arg ListBi
 }
 
 const listChannels = `-- name: ListChannels :many
-SELECT id, name, channel_type, config, created_at, updated_at FROM notification_channels
+SELECT id, name, channel_type, config, created_at, updated_at, aws_credential_id FROM notification_channels
 ORDER BY created_at DESC
 LIMIT $1 OFFSET $2
 `
@@ -416,6 +425,7 @@ func (q *Queries) ListChannels(ctx context.Context, arg ListChannelsParams) ([]N
 			&i.Config,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.AwsCredentialID,
 		); err != nil {
 			return nil, err
 		}
@@ -428,7 +438,7 @@ func (q *Queries) ListChannels(ctx context.Context, arg ListChannelsParams) ([]N
 }
 
 const listChannelsForRotation = `-- name: ListChannelsForRotation :many
-SELECT id, name, channel_type, config, created_at, updated_at FROM notification_channels ORDER BY id FOR UPDATE
+SELECT id, name, channel_type, config, created_at, updated_at, aws_credential_id FROM notification_channels ORDER BY id FOR UPDATE
 `
 
 func (q *Queries) ListChannelsForRotation(ctx context.Context) ([]NotificationChannel, error) {
@@ -447,6 +457,7 @@ func (q *Queries) ListChannelsForRotation(ctx context.Context) ([]NotificationCh
 			&i.Config,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.AwsCredentialID,
 		); err != nil {
 			return nil, err
 		}
@@ -581,16 +592,18 @@ SET
     name         = $2,
     channel_type = $3,
     config       = $4,
+    aws_credential_id = $5,
     updated_at   = now()
 WHERE id = $1
-RETURNING id, name, channel_type, config, created_at, updated_at
+RETURNING id, name, channel_type, config, created_at, updated_at, aws_credential_id
 `
 
 type UpdateChannelParams struct {
-	ID          uuid.UUID       `db:"id" json:"id"`
-	Name        string          `db:"name" json:"name"`
-	ChannelType string          `db:"channel_type" json:"channel_type"`
-	Config      json.RawMessage `db:"config" json:"config"`
+	ID              uuid.UUID       `db:"id" json:"id"`
+	Name            string          `db:"name" json:"name"`
+	ChannelType     string          `db:"channel_type" json:"channel_type"`
+	Config          json.RawMessage `db:"config" json:"config"`
+	AwsCredentialID pgtype.UUID     `db:"aws_credential_id" json:"aws_credential_id"`
 }
 
 func (q *Queries) UpdateChannel(ctx context.Context, arg UpdateChannelParams) (NotificationChannel, error) {
@@ -599,6 +612,7 @@ func (q *Queries) UpdateChannel(ctx context.Context, arg UpdateChannelParams) (N
 		arg.Name,
 		arg.ChannelType,
 		arg.Config,
+		arg.AwsCredentialID,
 	)
 	var i NotificationChannel
 	err := row.Scan(
@@ -608,6 +622,7 @@ func (q *Queries) UpdateChannel(ctx context.Context, arg UpdateChannelParams) (N
 		&i.Config,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.AwsCredentialID,
 	)
 	return i, err
 }

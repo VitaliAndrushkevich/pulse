@@ -1,7 +1,7 @@
 # Notifications
 
 Pulse delivers monitor and heartbeat alerts through Email, Webhook, Slack,
-Matrix, and Telegram channels. Create a channel in **Notifications**, test it,
+Matrix, Telegram, and AWS SNS channels. Create a channel in **Notifications**, test it,
 save it, then add a binding on a monitor or heartbeat to choose its triggers.
 Creating a channel alone does not subscribe it to alerts.
 
@@ -54,6 +54,24 @@ network. Pulse checks the room encryption state before sending an `m.notice`;
 encrypted rooms and rooms whose state cannot be verified are rejected. Full
 end-to-end encryption is not supported. The access token is encrypted at rest.
 See [Matrix sending messages](https://spec.matrix.org/latest/client-server-api/#put_matrixclientv3roomsroomidsendeventtypetxnid).
+
+### AWS SNS
+
+1. Create an AWS credential in **Settings** (an access key for an IAM user that
+   may only publish to your topic). Follow [AWS-IAM.md](AWS-IAM.md) for the
+   least-privilege policy, including the KMS statements for encrypted topics.
+2. Select **SNS**, enter the topic ARN, and choose the AWS credential. Standard
+   and FIFO (`.fifo`) topics are supported. For FIFO topics you can set a message
+   group ID (default `pulse`); Pulse uses each delivery ID as the deduplication ID.
+3. Click **Test**, check a subscriber, then save.
+
+Pulse publishes a short ASCII subject and the same plain-text body used by the
+other native channels (capped at 256 KiB). The region comes from the ARN. The
+channel stores no secret; the AWS key stays in the credential store, is
+decrypted per delivery, and is never logged or returned. A credential used by a
+channel cannot be deleted. Throttling, 5xx, and network errors are retried;
+authorization, invalid-parameter, not-found, and KMS errors are not. Delivery is
+at-least-once: standard topics can show duplicates after an ambiguous failure.
 
 ### Email and generic webhooks
 

@@ -335,12 +335,12 @@ func (d *Dispatcher) dispatchContext(parent context.Context, job *DeliveryJob) e
 		d.enrichPayload(ctx, job)
 	}
 
-	switch channel.ChannelType {
-	case "email":
+	switch {
+	case channel.ChannelType == "email":
 		return d.deliverEmail(ctx, channel, *job)
-	case "webhook":
+	case channel.ChannelType == "webhook":
 		return d.deliverWebhook(ctx, channel, *job)
-	case "slack", "matrix", "telegram":
+	case isNativeChannelType(channel.ChannelType):
 		if d.nativeDelFn == nil {
 			return NewNonRetryableError(fmt.Errorf("dispatch: native provider not configured"))
 		}
@@ -421,10 +421,19 @@ func (d *Dispatcher) enrichPayload(ctx context.Context, job *DeliveryJob) {
 	// the template will hide the section.
 }
 
+// isNativeChannelType reports whether a channel type is delivered by the native provider.
+func isNativeChannelType(kind string) bool {
+	switch kind {
+	case "slack", "matrix", "telegram", "sns":
+		return true
+	}
+	return false
+}
+
 // classifyChannelType uses a bounded set of metric labels.
 func classifyChannelType(job DeliveryJob) string {
 	switch job.ChannelType {
-	case "email", "webhook", "slack", "matrix", "telegram":
+	case "email", "webhook", "slack", "matrix", "telegram", "sns":
 		return job.ChannelType
 	default:
 		return "unknown"

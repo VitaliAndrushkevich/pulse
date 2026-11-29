@@ -6,9 +6,11 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/url"
+	"regexp"
 	"strings"
 
 	"github.com/VitaliAndrushkevich/pulse/internal/crypto"
+	"github.com/google/uuid"
 )
 
 type config struct {
@@ -19,9 +21,72 @@ type config struct {
 	HomeserverURL   string `json:"homeserver_url,omitempty"`
 	RoomID          string `json:"room_id,omitempty"`
 	AccessToken     string `json:"access_token,omitempty"`
+	TopicARN        string `json:"topic_arn,omitempty"`
+	AWSCredentialID string `json:"aws_credential_id,omitempty"`
+	MessageGroupID  string `json:"message_group_id,omitempty"`
 }
 
-func IsType(kind string) bool { return kind == "slack" || kind == "telegram" || kind == "matrix" }
+func IsType(kind string) bool {
+	return kind == "slack" || kind == "telegram" || kind == "matrix" || kind == "sns"
+}
+
+var (
+	topicARNPattern = regexp.MustCompile(`^arn:aws(-cn|-us-gov)?:sns:[a-z]{2}(-[a-z]+)+-\d:\d{12}:[A-Za-z0-9_-]{1,256}(\.fifo)?$`)
+	groupIDPattern  = regexp.MustCompile(`^[!-~]{1,128}$`)
+)
+
+// defaultMessageGroupID is used for FIFO topics when none is configured.
+const defaultMessageGroupID = "pulse"
+
+// ParseTopicARN validates an SNS topic ARN and returns its region and whether
+// the topic is FIFO. Errors never echo the input.
+func ParseTopicARN(arn string) (region string, fifo bool, err error) {
+	if !topicARNPattern.MatchString(arn) {
+		return "", false, fmt.Errorf("topic_arn must be a valid SNS topic ARN")
+	}
+	parts := strings.SplitN(arn, ":", 6)
+	return parts[3], strings.HasSuffix(arn, ".fifo"), nil
+}
+
+func parseCredentialID(value string) (uuid.UUID, bool) {
+	id, err := uuid.Parse(value)
+	if err != nil || id == uuid.Nil {
+		return uuid.Nil, false
+	}
+	return id, true
+}
+
+// CredentialID returns the aws_credentials id referenced by an sns config.
+// It reports false for other channel types or an invalid reference.
+func CredentialID(kind string, raw json.RawMessage) (uuid.UUID, bool) {
+	if kind != "sns" {
+		return uuid.Nil, false
+	}
+	cfg, _, err := decode(raw)
+	if err != nil {
+		return uuid.Nil, false
+	}
+	return parseCredentialID(cfg.AWSCredentialID)
+}
+
+func validateSNS(cfg config) error {
+	_, fifo, err := ParseTopicARN(cfg.TopicARN)
+	if err != nil {
+		return err
+	}
+	if _, ok := parseCredentialID(cfg.AWSCredentialID); !ok {
+		return fmt.Errorf("aws_credential_id must be a valid credential id")
+	}
+	if cfg.MessageGroupID != "" {
+		if !fifo {
+			return fmt.Errorf("message_group_id is only allowed for FIFO topics")
+		}
+		if !groupIDPattern.MatchString(cfg.MessageGroupID) {
+			return fmt.Errorf("message_group_id must be 1-128 printable ASCII characters")
+		}
+	}
+	return nil
+}
 
 func secretField(kind string) string {
 	switch kind {
@@ -64,6 +129,8 @@ func Validate(kind string, raw json.RawMessage) error {
 		}
 	}
 	switch kind {
+	case "sns":
+		return validateSNS(cfg)
 	case "slack":
 		if _, ok := fields["webhook_url"]; ok && !validSlackURL(cfg.WebhookURL) {
 			return fmt.Errorf("webhook_url must be a Slack HTTPS incoming webhook URL")
@@ -111,6 +178,19 @@ func validSlackURL(value string) bool {
 func Prepare(kind string, raw, previous json.RawMessage, key []byte) (json.RawMessage, error) {
 	if err := Validate(kind, raw); err != nil {
 		return nil, err
+	}
+	if kind == "sns" {
+		// SNS has no channel-level secret: persist an allowlist only.
+		cfg, _, _ := decode(raw)
+		out := struct {
+			Topic string `json:"topic_arn"`
+			Cred  string `json:"aws_credential_id"`
+			Group string `json:"message_group_id,omitempty"`
+		}{cfg.TopicARN, cfg.AWSCredentialID, cfg.MessageGroupID}
+		if _, fifo, _ := ParseTopicARN(cfg.TopicARN); fifo && out.Group == "" {
+			out.Group = defaultMessageGroupID
+		}
+		return json.Marshal(out)
 	}
 	_, fields, _ := decode(raw)
 	name := secretField(kind)
@@ -168,6 +248,22 @@ func Redact(kind string, raw json.RawMessage) json.RawMessage {
 	}
 	public := map[string]any{}
 	switch kind {
+	case "sns":
+		region, fifo, perr := ParseTopicARN(cfg.TopicARN)
+		if _, ok := parseCredentialID(cfg.AWSCredentialID); perr != nil || !ok {
+			return json.RawMessage(`{}`)
+		}
+		public["topic_arn"] = cfg.TopicARN
+		public["region"] = region
+		public["aws_credential_id"] = cfg.AWSCredentialID
+		public["aws_credential_name"] = ""
+		if fifo {
+			group := cfg.MessageGroupID
+			if group == "" {
+				group = defaultMessageGroupID
+			}
+			public["message_group_id"] = group
+		}
 	case "slack":
 		public["webhook_url_configured"] = cfg.WebhookURL != ""
 	case "telegram":

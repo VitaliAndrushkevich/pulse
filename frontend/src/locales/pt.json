@@ -741,7 +741,8 @@
         "webhook": "Webhook",
         "slack": "Slack",
         "matrix": "Matrix",
-        "telegram": "Telegram"
+        "telegram": "Telegram",
+        "sns": "SNS"
       },
       "deleteConfirm": {
         "title": "Excluir canal",
@@ -795,6 +796,17 @@
         "chatId": "ID do chat",
         "threadId": "ID do tópico (opcional)",
         "help": "Crie um bot com o BotFather, adicione-o ao seu chat e insira o ID do chat. Para tópicos de fórum, você também pode inserir o ID do tópico."
+      },
+      "sns": {
+        "help": "Publique alertas em um tópico do Amazon SNS. Escolha uma credencial da AWS existente; as chaves nunca são armazenadas no canal. Requer sns:Publish no tópico.",
+        "topicArn": "ARN do tópico",
+        "credential": "Credencial da AWS",
+        "credentialPlaceholder": "Selecione uma credencial",
+        "credentialHint": "Nenhuma credencial da AWS disponível. Um administrador pode adicionar uma em",
+        "credentialHintLink": "Configurações",
+        "credentialUnavailable": "Credencial indisponível",
+        "messageGroupId": "ID do grupo de mensagens (opcional)",
+        "messageGroupIdHelp": "Usado em tópicos FIFO. O padrão é \"pulse\"."
       }
     },
     "triggers": {
@@ -968,7 +980,10 @@
       "secretPlaceholder": "Insira o valor real em vez do texto usado para ocultá-lo.",
       "slackWebhookRequired": "Insira uma URL HTTPS de webhook de entrada do Slack.",
       "telegramRequired": "Insira o token do bot e o ID do chat. O ID do tópico deve ser um número inteiro positivo.",
-      "matrixRequired": "Insira uma URL válida do servidor principal, um ID de sala que comece com ! e um token de acesso."
+      "matrixRequired": "Insira uma URL válida do servidor principal, um ID de sala que comece com ! e um token de acesso.",
+      "snsTopicArnInvalid": "Informe um ARN de tópico SNS válido, por exemplo arn:aws:sns:us-east-1:123456789012:alerts.",
+      "snsCredentialRequired": "Selecione uma credencial da AWS.",
+      "snsMessageGroupInvalid": "O ID do grupo de mensagens deve ter de 1 a 128 caracteres ASCII imprimíveis, sem espaços."
     }
   },
   "shell": {
