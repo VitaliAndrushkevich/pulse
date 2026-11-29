@@ -203,12 +203,13 @@ type MonitorTag struct {
 }
 
 type NotificationChannel struct {
-	ID          uuid.UUID       `db:"id" json:"id"`
-	Name        string          `db:"name" json:"name"`
-	ChannelType string          `db:"channel_type" json:"channel_type"`
-	Config      json.RawMessage `db:"config" json:"config"`
-	CreatedAt   time.Time       `db:"created_at" json:"created_at"`
-	UpdatedAt   time.Time       `db:"updated_at" json:"updated_at"`
+	ID              uuid.UUID       `db:"id" json:"id"`
+	Name            string          `db:"name" json:"name"`
+	ChannelType     string          `db:"channel_type" json:"channel_type"`
+	Config          json.RawMessage `db:"config" json:"config"`
+	CreatedAt       time.Time       `db:"created_at" json:"created_at"`
+	UpdatedAt       time.Time       `db:"updated_at" json:"updated_at"`
+	AwsCredentialID pgtype.UUID     `db:"aws_credential_id" json:"aws_credential_id"`
 }
 
 type ProtoSource struct {

@@ -5,13 +5,17 @@
     title: string;
     description?: string;
     defaultOpen?: boolean;
+    /** Optional anchor id; the section opens when the URL hash targets it. */
+    id?: string;
     children: Snippet;
   }
 
-  let { title, description, defaultOpen = false, children }: Props = $props();
+  let { title, description, defaultOpen = false, id, children }: Props = $props();
+
+  const targeted = $derived(!!id && typeof location !== 'undefined' && location.hash === `#${id}`);
 </script>
 
-<details class="group pulse-panel" open={defaultOpen}>
+<details {id} class="group pulse-panel scroll-mt-4" open={defaultOpen || targeted}>
   <summary class="flex cursor-pointer items-center justify-between gap-4 px-5 py-5 select-none list-none [&::-webkit-details-marker]:hidden">
     <div>
       <h2 class="text-lg font-medium text-[var(--color-text-primary)]">{title}</h2>

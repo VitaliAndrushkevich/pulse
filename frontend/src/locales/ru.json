@@ -741,7 +741,8 @@
         "webhook": "Webhook",
         "slack": "Slack",
         "matrix": "Matrix",
-        "telegram": "Telegram"
+        "telegram": "Telegram",
+        "sns": "SNS"
       },
       "deleteConfirm": {
         "title": "Удалить канал",
@@ -795,6 +796,17 @@
         "chatId": "ID чата",
         "threadId": "ID темы (необязательно)",
         "help": "Создайте бота через BotFather, добавьте его в чат и введите ID чата. Для тем форума можно также указать ID темы."
+      },
+      "sns": {
+        "help": "Публикуйте оповещения в тему Amazon SNS. Выберите существующие учётные данные AWS; ключи никогда не хранятся в канале. Требуется разрешение sns:Publish для темы.",
+        "topicArn": "ARN темы",
+        "credential": "Учётные данные AWS",
+        "credentialPlaceholder": "Выберите учётные данные",
+        "credentialHint": "Нет доступных учётных данных AWS. Администратор может добавить их в",
+        "credentialHintLink": "Настройках",
+        "credentialUnavailable": "Учётные данные недоступны",
+        "messageGroupId": "ID группы сообщений (необязательно)",
+        "messageGroupIdHelp": "Используется для тем FIFO. По умолчанию \"pulse\"."
       }
     },
     "triggers": {
@@ -968,7 +980,10 @@
       "secretPlaceholder": "Введите настоящее значение вместо заглушки скрытого секрета.",
       "slackWebhookRequired": "Введите HTTPS-адрес входящего вебхука Slack.",
       "telegramRequired": "Введите токен бота и ID чата. ID темы должен быть положительным целым числом.",
-      "matrixRequired": "Введите корректный URL домашнего сервера, ID комнаты, начинающийся с !, и токен доступа."
+      "matrixRequired": "Введите корректный URL домашнего сервера, ID комнаты, начинающийся с !, и токен доступа.",
+      "snsTopicArnInvalid": "Введите корректный ARN темы SNS, например arn:aws:sns:us-east-1:123456789012:alerts.",
+      "snsCredentialRequired": "Выберите учётные данные AWS.",
+      "snsMessageGroupInvalid": "ID группы сообщений должен содержать от 1 до 128 печатаемых ASCII-символов без пробелов."
     }
   },
   "shell": {

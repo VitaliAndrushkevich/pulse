@@ -15,6 +15,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/VitaliAndrushkevich/pulse/internal/crypto"
@@ -47,6 +48,7 @@ type NotificationChannelHandler struct {
 	smtpMu        sync.RWMutex
 	baseURL       string // public base URL for notification links
 	testSlots     chan struct{}
+	nativeDeliver native.DeliverFn
 }
 
 // NewNotificationChannelHandler creates a handler for notification channel operations.
@@ -57,6 +59,15 @@ func NewNotificationChannelHandler(queries *db.Queries, secretKey []byte, baseUR
 		webhookClient: webhook.NewClient(secretKey),
 		baseURL:       baseURL,
 		testSlots:     make(chan struct{}, 4),
+		nativeDeliver: native.Deliver,
+	}
+}
+
+// SetNativeDeliverFn replaces the native provider used for test notifications.
+// Production wiring supplies one that can resolve AWS credentials for SNS.
+func (h *NotificationChannelHandler) SetNativeDeliverFn(fn native.DeliverFn) {
+	if fn != nil {
+		h.nativeDeliver = fn
 	}
 }
 
@@ -179,6 +190,11 @@ func (h *NotificationChannelHandler) Create(c *gin.Context) {
 		return
 	}
 
+	ctx := c.Request.Context()
+	if !h.checkSNSCredential(c, req) {
+		return
+	}
+
 	// Process config: encrypt header values for webhook channels.
 	configJSON, err := h.processConfigForStorage(req.Type, req.Config, nil)
 	if err != nil {
@@ -186,18 +202,22 @@ func (h *NotificationChannelHandler) Create(c *gin.Context) {
 		return
 	}
 
-	ctx := c.Request.Context()
 	channel, err := h.queries.CreateChannel(ctx, db.CreateChannelParams{
-		Name:        req.Name,
-		ChannelType: req.Type,
-		Config:      configJSON,
+		Name:            req.Name,
+		ChannelType:     req.Type,
+		Config:          configJSON,
+		AwsCredentialID: credentialColumn(req.Type, configJSON),
 	})
 	if err != nil {
+		if isPGCode(err, "23503") {
+			apiValidationError(c, "channel configuration is invalid", []fieldError{{Field: "config.aws_credential_id", Message: "aws_credential_id not found"}})
+			return
+		}
 		apiError(c, http.StatusInternalServerError, "DB_ERROR", "failed to create channel")
 		return
 	}
 
-	c.JSON(http.StatusCreated, toChannelResponse(channel, h.secretKey))
+	c.JSON(http.StatusCreated, h.channelResponse(ctx, channel))
 }
 
 // List handles GET /notifications/channels.
@@ -223,7 +243,7 @@ func (h *NotificationChannelHandler) List(c *gin.Context) {
 
 	data := make([]channelResponse, 0, len(channels))
 	for _, ch := range channels {
-		data = append(data, toChannelResponse(ch, h.secretKey))
+		data = append(data, h.channelResponse(ctx, ch))
 	}
 
 	totalPages := int(total) / limit
@@ -262,7 +282,7 @@ func (h *NotificationChannelHandler) Get(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, toChannelResponse(channel, h.secretKey))
+	c.JSON(http.StatusOK, h.channelResponse(ctx, channel))
 }
 
 // Update handles PUT /notifications/channels/:id.
@@ -286,8 +306,9 @@ func (h *NotificationChannelHandler) Update(c *gin.Context) {
 		return
 	}
 
-	// Verify channel exists before updating.
 	ctx := c.Request.Context()
+
+	// Verify channel exists before updating.
 	q := h.queries
 	var tx pgx.Tx
 	var existing db.NotificationChannel
@@ -311,6 +332,11 @@ func (h *NotificationChannelHandler) Update(c *gin.Context) {
 		apiError(c, http.StatusInternalServerError, "DB_ERROR", "failed to get channel")
 		return
 	}
+	// Existence first so an unknown channel id is always 404, never a
+	// credential validation error.
+	if !h.checkSNSCredential(c, req) {
+		return
+	}
 
 	// Process config: encrypt header values for webhook channels.
 	var previous json.RawMessage
@@ -324,12 +350,17 @@ func (h *NotificationChannelHandler) Update(c *gin.Context) {
 	}
 
 	channel, err := q.UpdateChannel(ctx, db.UpdateChannelParams{
-		ID:          id,
-		Name:        req.Name,
-		ChannelType: req.Type,
-		Config:      configJSON,
+		ID:              id,
+		Name:            req.Name,
+		ChannelType:     req.Type,
+		Config:          configJSON,
+		AwsCredentialID: credentialColumn(req.Type, configJSON),
 	})
 	if err != nil {
+		if isPGCode(err, "23503") {
+			apiValidationError(c, "channel configuration is invalid", []fieldError{{Field: "config.aws_credential_id", Message: "aws_credential_id not found"}})
+			return
+		}
 		apiError(c, http.StatusInternalServerError, "DB_ERROR", "failed to update channel")
 		return
 	}
@@ -340,7 +371,7 @@ func (h *NotificationChannelHandler) Update(c *gin.Context) {
 			return
 		}
 	}
-	c.JSON(http.StatusOK, toChannelResponse(channel, h.secretKey))
+	c.JSON(http.StatusOK, h.channelResponse(ctx, channel))
 }
 
 // Delete handles DELETE /notifications/channels/:id.
@@ -507,6 +538,9 @@ func (h *NotificationChannelHandler) TestDraft(c *gin.Context) {
 		apiValidationError(c, "channel configuration is invalid", errs)
 		return
 	}
+	if !h.checkSNSCredential(c, req.channelRequest) {
+		return
+	}
 	var previous json.RawMessage
 	if req.ExistingChannelID != "" {
 		id, err := uuid.Parse(req.ExistingChannelID)
@@ -563,7 +597,7 @@ func (h *NotificationChannelHandler) runTest(c *gin.Context, channel db.Notifica
 			apiError(c, http.StatusBadRequest, "VALIDATION_ERROR", "unsupported channel type")
 			return
 		}
-		err = native.Deliver(ctx, channel.ChannelType, channel.Config, h.secretKey, sampleData, uuid.New())
+		err = h.nativeDeliver(ctx, channel.ChannelType, channel.Config, h.secretKey, sampleData, uuid.New())
 	}
 	resp := testNotificationResponse{Success: err == nil, ChannelType: channel.ChannelType}
 	if channel.ID != uuid.Nil {
@@ -842,6 +876,66 @@ func validHeaderName(name string) bool {
 		return false
 	}
 	return true
+}
+
+// --- SNS helpers ---
+
+// checkSNSCredential verifies that an sns channel references an existing
+// aws_credentials row. It writes the error response and returns false on failure.
+func (h *NotificationChannelHandler) checkSNSCredential(c *gin.Context, req channelRequest) bool {
+	if req.Type != "sns" {
+		return true
+	}
+	id, ok := native.CredentialID(req.Type, req.Config)
+	if !ok {
+		apiValidationError(c, "channel configuration is invalid", []fieldError{{Field: "config.aws_credential_id", Message: "aws_credential_id not found"}})
+		return false
+	}
+	if _, err := h.queries.GetAWSCredential(c.Request.Context(), id); err != nil {
+		if isNotFound(err) {
+			apiValidationError(c, "channel configuration is invalid", []fieldError{{Field: "config.aws_credential_id", Message: "aws_credential_id not found"}})
+		} else {
+			apiError(c, http.StatusInternalServerError, "DB_ERROR", "failed to look up AWS credential")
+		}
+		return false
+	}
+	return true
+}
+
+// credentialColumn derives the aws_credential_id column from a stored config.
+// It is only valid for sns channels, so every other type clears it.
+func credentialColumn(channelType string, config json.RawMessage) pgtype.UUID {
+	id, ok := native.CredentialID(channelType, config)
+	if !ok {
+		return pgtype.UUID{}
+	}
+	return pgtype.UUID{Bytes: id, Valid: true}
+}
+
+// channelResponse builds the API response, adding the referenced credential's
+// name to sns channels. A failed lookup leaves the name empty.
+func (h *NotificationChannelHandler) channelResponse(ctx context.Context, ch db.NotificationChannel) channelResponse {
+	resp := toChannelResponse(ch, h.secretKey)
+	if ch.ChannelType != "sns" {
+		return resp
+	}
+	id, ok := native.CredentialID(ch.ChannelType, ch.Config)
+	if !ok {
+		return resp
+	}
+	cred, err := h.queries.GetAWSCredential(ctx, id)
+	if err != nil {
+		return resp
+	}
+	var public map[string]interface{}
+	if json.Unmarshal(resp.Config, &public) != nil || len(public) == 0 {
+		return resp
+	}
+	public["aws_credential_name"] = cred.Name
+	if encoded, err := json.Marshal(public); err == nil {
+		resp.Config = encoded
+	}
+	return resp
 }
 
 // --- Response helpers ---

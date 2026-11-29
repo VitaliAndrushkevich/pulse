@@ -655,7 +655,8 @@
         "webhook": "Webhook",
         "slack": "Slack",
         "matrix": "Matrix",
-        "telegram": "Telegram"
+        "telegram": "Telegram",
+        "sns": "SNS"
       },
       "deleteConfirm": {
         "title": "Elimina canale",
@@ -709,6 +710,17 @@
         "chatId": "ID della chat",
         "threadId": "ID dell’argomento (facoltativo)",
         "help": "Crea un bot con BotFather, aggiungilo alla tua chat e inserisci l’ID della chat. Per gli argomenti dei forum puoi anche inserire un ID argomento."
+      },
+      "sns": {
+        "help": "Pubblica gli avvisi in un argomento Amazon SNS. Scegli una credenziale AWS esistente; le chiavi non vengono mai salvate nel canale. Richiede sns:Publish sull'argomento.",
+        "topicArn": "ARN dell'argomento",
+        "credential": "Credenziale AWS",
+        "credentialPlaceholder": "Seleziona una credenziale",
+        "credentialHint": "Nessuna credenziale AWS disponibile. Un amministratore può aggiungerne una in",
+        "credentialHintLink": "Impostazioni",
+        "credentialUnavailable": "Credenziale non disponibile",
+        "messageGroupId": "ID gruppo di messaggi (facoltativo)",
+        "messageGroupIdHelp": "Usato per gli argomenti FIFO. Predefinito: \"pulse\"."
       }
     },
     "triggers": {
@@ -882,7 +894,10 @@
       "secretPlaceholder": "Inserisci un valore reale al posto del testo che nasconde il valore.",
       "slackWebhookRequired": "Inserisci un URL HTTPS di webhook in entrata di Slack.",
       "telegramRequired": "Inserisci un token del bot e un ID della chat. L’ID dell’argomento deve essere un numero intero positivo.",
-      "matrixRequired": "Inserisci un URL valido del server Matrix, un ID della stanza che inizi con ! e un token di accesso."
+      "matrixRequired": "Inserisci un URL valido del server Matrix, un ID della stanza che inizi con ! e un token di accesso.",
+      "snsTopicArnInvalid": "Inserisci un ARN di argomento SNS valido, ad esempio arn:aws:sns:us-east-1:123456789012:alerts.",
+      "snsCredentialRequired": "Seleziona una credenziale AWS.",
+      "snsMessageGroupInvalid": "L'ID gruppo di messaggi deve contenere da 1 a 128 caratteri ASCII stampabili senza spazi."
     }
   },
   "heartbeats": {

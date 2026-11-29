@@ -329,7 +329,7 @@ export type WidgetId =
 // ─── Notification Channel Types ─────────────────────────────────────────────
 
 /** Notification channel type */
-export type NotificationChannelType = 'email' | 'webhook' | 'slack' | 'matrix' | 'telegram';
+export type NotificationChannelType = 'email' | 'webhook' | 'slack' | 'matrix' | 'telegram' | 'sns';
 
 /** HTTP methods allowed for webhook channels */
 export type WebhookMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
@@ -373,7 +373,16 @@ export interface MatrixChannelConfig {
   access_token_configured?: boolean;
 }
 
-export type NotificationChannelConfig = EmailChannelConfig | WebhookChannelConfig | SlackChannelConfig | TelegramChannelConfig | MatrixChannelConfig;
+/** SNS channel config. Write: topic_arn + aws_credential_id (+ message_group_id for FIFO). Read adds region and aws_credential_name. */
+export interface SnsChannelConfig {
+  topic_arn: string;
+  aws_credential_id: string;
+  message_group_id?: string;
+  region?: string;
+  aws_credential_name?: string;
+}
+
+export type NotificationChannelConfig = EmailChannelConfig | WebhookChannelConfig | SlackChannelConfig | TelegramChannelConfig | MatrixChannelConfig | SnsChannelConfig;
 
 /** Notification channel — from channel CRUD API */
 export interface NotificationChannel {

@@ -741,7 +741,8 @@
         "webhook": "Webhook",
         "slack": "Slack",
         "matrix": "Matrix",
-        "telegram": "Telegram"
+        "telegram": "Telegram",
+        "sns": "SNS"
       },
       "deleteConfirm": {
         "title": "Kanal löschen",
@@ -795,6 +796,17 @@
         "chatId": "Chat-ID",
         "threadId": "Themen-ID (optional)",
         "help": "Erstellen Sie einen Bot mit BotFather, fügen Sie ihn Ihrem Chat hinzu und geben Sie die Chat-ID ein. Für Forenthemen können Sie zusätzlich eine Themen-ID angeben."
+      },
+      "sns": {
+        "help": "Alarme in ein Amazon-SNS-Thema veröffentlichen. Wähle vorhandene AWS-Zugangsdaten; Schlüssel werden nie im Kanal gespeichert. Erfordert sns:Publish für das Thema.",
+        "topicArn": "Themen-ARN",
+        "credential": "AWS-Zugangsdaten",
+        "credentialPlaceholder": "Zugangsdaten auswählen",
+        "credentialHint": "Keine AWS-Zugangsdaten verfügbar. Ein Administrator kann sie hinzufügen unter",
+        "credentialHintLink": "Einstellungen",
+        "credentialUnavailable": "Zugangsdaten nicht verfügbar",
+        "messageGroupId": "Nachrichtengruppen-ID (optional)",
+        "messageGroupIdHelp": "Wird für FIFO-Themen verwendet. Standard ist \"pulse\"."
       }
     },
     "triggers": {
@@ -968,7 +980,10 @@
       "secretPlaceholder": "Geben Sie einen tatsächlichen Wert statt eines Platzhalters für ausgeblendete Daten ein.",
       "slackWebhookRequired": "Geben Sie eine HTTPS-URL für einen eingehenden Slack-Webhook ein.",
       "telegramRequired": "Geben Sie ein Bot-Token und eine Chat-ID ein. Die Themen-ID muss eine positive ganze Zahl sein.",
-      "matrixRequired": "Geben Sie eine gültige Homeserver-URL, eine mit ! beginnende Raum-ID und ein Zugriffstoken ein."
+      "matrixRequired": "Geben Sie eine gültige Homeserver-URL, eine mit ! beginnende Raum-ID und ein Zugriffstoken ein.",
+      "snsTopicArnInvalid": "Gib einen gültigen SNS-Themen-ARN ein, z. B. arn:aws:sns:us-east-1:123456789012:alerts.",
+      "snsCredentialRequired": "Wähle AWS-Zugangsdaten aus.",
+      "snsMessageGroupInvalid": "Die Nachrichtengruppen-ID muss 1-128 druckbare ASCII-Zeichen ohne Leerzeichen enthalten."
     }
   },
   "shell": {

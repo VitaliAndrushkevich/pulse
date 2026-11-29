@@ -741,7 +741,8 @@
         "webhook": "Webhook",
         "slack": "Slack",
         "matrix": "Matrix",
-        "telegram": "Telegram"
+        "telegram": "Telegram",
+        "sns": "SNS"
       },
       "deleteConfirm": {
         "title": "Kanalı Sil",
@@ -795,6 +796,17 @@
         "chatId": "Sohbet kimliği",
         "threadId": "Konu kimliği (isteğe bağlı)",
         "help": "BotFather ile bir bot oluşturun, sohbetinize ekleyin ve sohbet kimliğini girin. Forum konuları için isteğe bağlı olarak bir konu kimliği girin."
+      },
+      "sns": {
+        "help": "Uyarıları bir Amazon SNS konusuna yayınlayın. Mevcut bir AWS kimlik bilgisi seçin; anahtarlar kanalda asla saklanmaz. Konu üzerinde sns:Publish izni gerekir.",
+        "topicArn": "Konu ARN'si",
+        "credential": "AWS kimlik bilgisi",
+        "credentialPlaceholder": "Bir kimlik bilgisi seçin",
+        "credentialHint": "Kullanılabilir AWS kimlik bilgisi yok. Bir yönetici şuradan ekleyebilir:",
+        "credentialHintLink": "Ayarlar",
+        "credentialUnavailable": "Kimlik bilgisi kullanılamıyor",
+        "messageGroupId": "Mesaj grubu kimliği (isteğe bağlı)",
+        "messageGroupIdHelp": "FIFO konuları için kullanılır. Varsayılan \"pulse\" değeridir."
       }
     },
     "triggers": {
@@ -968,7 +980,10 @@
       "secretPlaceholder": "Gizleme amaçlı yer tutucu yerine gerçek bir değer girin.",
       "slackWebhookRequired": "HTTPS kullanan bir Slack gelen webhook URL’si girin.",
       "telegramRequired": "Bot belirtecini ve sohbet kimliğini girin. Konu kimliği pozitif bir tam sayı olmalıdır.",
-      "matrixRequired": "Geçerli bir ana sunucu URL’si, ! ile başlayan bir oda kimliği ve bir erişim belirteci girin."
+      "matrixRequired": "Geçerli bir ana sunucu URL’si, ! ile başlayan bir oda kimliği ve bir erişim belirteci girin.",
+      "snsTopicArnInvalid": "Geçerli bir SNS konu ARN'si girin, örneğin arn:aws:sns:us-east-1:123456789012:alerts.",
+      "snsCredentialRequired": "Bir AWS kimlik bilgisi seçin.",
+      "snsMessageGroupInvalid": "Mesaj grubu kimliği, boşluk içermeyen 1-128 yazdırılabilir ASCII karakterinden oluşmalıdır."
     }
   },
   "shell": {

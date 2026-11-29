@@ -11,7 +11,8 @@ import (
 // RotateChannelConfig re-encrypts every secret in a stored channel config.
 // Unknown channel types fail closed so key rotation cannot strand their secrets.
 func RotateChannelConfig(kind string, raw json.RawMessage, oldKey, newKey []byte) (json.RawMessage, error) {
-	if kind == "email" {
+	// email and sns hold no channel-level secret (sns references aws_credentials by id).
+	if kind == "email" || kind == "sns" {
 		return raw, nil
 	}
 	var fields map[string]json.RawMessage

@@ -286,7 +286,7 @@ Full API reference: [`backend/api/openapi.yaml`](../backend/api/openapi.yaml)
 
 ### Native notification configuration and secret updates
 
-Channel types are `email`, `webhook`, `slack`, `telegram`, and `matrix`.
+Channel types are `email`, `webhook`, `slack`, `telegram`, `matrix`, and `sns`.
 Create with `POST /api/v1/notifications/channels` and update with
 `PUT /api/v1/notifications/channels/{id}`. Example request bodies (dummy secrets):
 
@@ -302,7 +302,21 @@ Create with `POST /api/v1/notifications/channels` and update with
 {"name":"Operations Matrix","type":"matrix","config":{"homeserver_url":"https://matrix.example.org","room_id":"!operations:example.org","access_token":"EXAMPLE"}}
 ```
 
-Native read responses omit secret fields and include `webhook_url_configured`,
+```json
+{"name":"Operations SNS","type":"sns","config":{"topic_arn":"arn:aws:sns:eu-west-1:111122223333:pulse-alerts","aws_credential_id":"11111111-1111-4111-8111-111111111111"}}
+```
+
+`sns` stores no secret: `aws_credential_id` must reference an existing AWS
+credential (`/api/v1/aws-credentials`), otherwise the request fails with 400
+`VALIDATION_ERROR` ("aws_credential_id not found"). `topic_arn` must be a valid SNS
+topic ARN; its region is parsed from it. `message_group_id` (1-128 printable
+ASCII characters, default `pulse`) is accepted only for FIFO topics (ARN ending
+in `.fifo`). Unknown fields are ignored and never stored. Read responses return
+`topic_arn`, `region`, `aws_credential_id`, `aws_credential_name` and, for FIFO
+topics, `message_group_id`; there is no `*_configured` flag. Deleting an AWS
+credential that an SNS channel uses returns 409 `CREDENTIAL_IN_USE`.
+
+Native read responses for the other types omit secret fields and include `webhook_url_configured`,
 `bot_token_configured`, or `access_token_configured`. On updates, omit a secret
 to preserve it; send a new nonempty string to replace it. Creation or changing
 channel type requires the new type's secret. Public config fields are replaced.
