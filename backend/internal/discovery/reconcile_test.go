@@ -99,6 +99,18 @@ func (m *memStore) UpdateMonitorManaged(_ context.Context, p db.UpdateMonitorMan
 	m.monitors[p.ID] = mon
 	return 1, nil
 }
+
+// PruneVanishedDiscoveredResources mirrors the SQL predicate of the real query.
+func (m *memStore) PruneVanishedDiscoveredResources(_ context.Context, p db.PruneVanishedDiscoveredResourcesParams) (int64, error) {
+	var n int64
+	for id, r := range m.res {
+		if r.SourceID == p.SourceID && r.State == "vanished" && !r.MonitorID.Valid && r.ManagedHash == nil && r.LastSeenAt.Before(p.Cutoff) {
+			delete(m.res, id)
+			n++
+		}
+	}
+	return n, nil
+}
 func (m *memStore) SetMonitorStatus(_ context.Context, p db.SetMonitorStatusParams) error {
 	m.statuses = append(m.statuses, p)
 	mon := m.monitors[p.ID]

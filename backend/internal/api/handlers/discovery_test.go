@@ -230,6 +230,9 @@ func (f *fakeDiscStore) ReleaseDiscoveryScanLease(_ context.Context, id uuid.UUI
 	f.released = append(f.released, id)
 	return nil
 }
+func (f *fakeDiscStore) PruneVanishedDiscoveredResources(context.Context, db.PruneVanishedDiscoveredResourcesParams) (int64, error) {
+	return 0, nil
+}
 func (f *fakeDiscStore) SetMonitorStatus(context.Context, db.SetMonitorStatusParams) error {
 	return nil
 }
