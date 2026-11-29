@@ -77,3 +77,41 @@ func TestSanitizedLogger_RedactsTokenInOutput(t *testing.T) {
 		t.Errorf("expected [REDACTED] in log output, got %q", logOutput)
 	}
 }
+
+func TestSanitizePath_RedactsHeartbeatPingToken(t *testing.T) {
+	const tok = "pingtokenpingtokenpingtokenpingtokenpingtok"
+	cases := map[string]string{
+		"/ping/" + tok:                     "/ping/[REDACTED]",
+		"/ping/" + tok + "/fail":           "/ping/[REDACTED]/fail",
+		"/ping/" + tok + "?x=1":            "/ping/[REDACTED]?x=1",
+		"/ping/" + tok + "/fail?token=abc": "/ping/[REDACTED]/fail?token=[REDACTED]",
+		"/ping/":                           "/ping/",
+		"/pinger/" + tok:                   "/pinger/" + tok,
+		"/api/v1/heartbeats/" + tok + "/x": "/api/v1/heartbeats/" + tok + "/x",
+		"/ws?token=abc":                    "/ws?token=[REDACTED]",
+	}
+	for in, want := range cases {
+		if got := sanitizePath(in); got != want {
+			t.Errorf("sanitizePath(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
+func TestSanitizedLogger_RedactsPingTokenInOutput(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	var buf strings.Builder
+	prev := gin.DefaultWriter
+	gin.DefaultWriter = &buf
+	t.Cleanup(func() { gin.DefaultWriter = prev })
+	r := gin.New()
+	r.Use(SanitizedLogger())
+	r.GET("/ping/:token", func(c *gin.Context) { c.String(http.StatusOK, "OK") })
+	const tok = "pingtokenpingtokenpingtokenpingtokenpingtok"
+	r.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/ping/"+tok, nil))
+	if strings.Contains(buf.String(), tok) {
+		t.Fatalf("ping token leaked into log: %s", buf.String())
+	}
+	if !strings.Contains(buf.String(), "/ping/[REDACTED]") {
+		t.Fatalf("expected redacted ping path in log: %s", buf.String())
+	}
+}
