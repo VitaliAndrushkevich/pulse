@@ -128,3 +128,9 @@ func wipe(b []byte) {
 		b[i] = 0
 	}
 }
+
+// AWSConfig returns the stored credential's SDK config bound to region. It
+// does not change the resolver, so it is safe for concurrent use.
+func (r *Resolver) AWSConfig(ctx context.Context, id uuid.UUID, region string) (aws.Config, error) {
+	return r.WithRegion(region).Config(ctx, &id)
+}

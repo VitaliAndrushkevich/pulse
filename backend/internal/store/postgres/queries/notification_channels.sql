@@ -1,6 +1,6 @@
 -- name: CreateChannel :one
-INSERT INTO notification_channels (name, channel_type, config)
-VALUES ($1, $2, $3)
+INSERT INTO notification_channels (name, channel_type, config, aws_credential_id)
+VALUES ($1, $2, $3, $4)
 RETURNING *;
 
 -- name: GetChannel :one
@@ -21,6 +21,7 @@ SET
     name         = $2,
     channel_type = $3,
     config       = $4,
+    aws_credential_id = $5,
     updated_at   = now()
 WHERE id = $1
 RETURNING *;

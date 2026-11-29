@@ -105,11 +105,15 @@ Notes:
 - Use the exact topic ARN. Never `Resource: "*"`.
 - **FIFO topics:** the ARN ends with `.fifo` (for example
   `arn:aws:sns:eu-west-1:111122223333:pulse-alerts.fifo`). The permission is the
-  same `sns:Publish`; a publisher to a FIFO topic must also send a
-  message group ID, and a deduplication ID unless content-based deduplication
-  is enabled on the topic. Check that your Pulse version supports FIFO
-  topics before choosing one.
+  same `sns:Publish`. Pulse sends a message group ID (default `pulse`, configurable
+  per channel) and uses the delivery ID as the deduplication ID, so
+  content-based deduplication is not required.
 - Publishing needs no `sns:Subscribe`, `sns:CreateTopic` or `sns:GetTopicAttributes`.
+- **Partition and account:** the stored key must belong to the same AWS partition
+  as the topic ARN (`aws`, `aws-cn` or `aws-us-gov`). Pulse does not compare the
+  ARN account with the key's account; a mismatch, or a topic in another account
+  without a topic policy that allows this user, fails at publish time with a
+  permanent (non-retried) authorization error.
 
 **SNS topic encrypted with a customer-managed KMS key (`PulseSnsPublishKms`)**
 

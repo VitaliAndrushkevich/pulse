@@ -741,7 +741,8 @@
         "webhook": "Webhook",
         "slack": "Slack",
         "matrix": "Matrix",
-        "telegram": "Telegram"
+        "telegram": "Telegram",
+        "sns": "SNS"
       },
       "deleteConfirm": {
         "title": "删除渠道",
@@ -795,6 +796,17 @@
         "chatId": "聊天 ID",
         "threadId": "话题 ID（可选）",
         "help": "通过 BotFather 创建机器人，将其添加到聊天中，然后输入聊天 ID。如需向论坛话题发送通知，可输入话题 ID。"
+      },
+      "sns": {
+        "help": "将告警发布到 Amazon SNS 主题。请选择现有的 AWS 凭证；密钥不会保存在通道中。需要对该主题拥有 sns:Publish 权限。",
+        "topicArn": "主题 ARN",
+        "credential": "AWS 凭证",
+        "credentialPlaceholder": "选择凭证",
+        "credentialHint": "没有可用的 AWS 凭证。管理员可以在以下位置添加：",
+        "credentialHintLink": "设置",
+        "credentialUnavailable": "凭证不可用",
+        "messageGroupId": "消息组 ID（可选）",
+        "messageGroupIdHelp": "用于 FIFO 主题。默认为 \"pulse\"。"
       }
     },
     "triggers": {
@@ -968,7 +980,10 @@
       "secretPlaceholder": "请输入实际值，而非用于隐藏敏感信息的占位符。",
       "slackWebhookRequired": "请输入 HTTPS 格式的 Slack 传入 Webhook URL。",
       "telegramRequired": "请输入机器人令牌和聊天 ID。话题 ID 必须为正整数。",
-      "matrixRequired": "请输入有效的主服务器 URL、以 ! 开头的房间 ID 和访问令牌。"
+      "matrixRequired": "请输入有效的主服务器 URL、以 ! 开头的房间 ID 和访问令牌。",
+      "snsTopicArnInvalid": "请输入有效的 SNS 主题 ARN，例如 arn:aws:sns:us-east-1:123456789012:alerts。",
+      "snsCredentialRequired": "请选择 AWS 凭证。",
+      "snsMessageGroupInvalid": "消息组 ID 必须为 1-128 个不含空格的可打印 ASCII 字符。"
     }
   },
   "shell": {
