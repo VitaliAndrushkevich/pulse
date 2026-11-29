@@ -575,3 +575,165 @@ export interface AwsCredentialTestResult {
   account_id: string;
   arn: string;
 }
+
+// --- AWS ALB/NLB discovery (admin only) ---
+
+export type DiscoveryMode = 'auto' | 'manual';
+export type DiscoveryLbType = 'application' | 'network';
+export type DiscoveryScheme = 'internet-facing' | 'internal';
+export type DiscoveryScanStatus = 'ok' | 'partial' | 'error';
+export type DiscoveryResourceState = 'new' | 'ignored' | 'monitored' | 'vanished';
+
+/** Include: AND across items, OR within values (empty values = key exists). */
+export interface DiscoveryTagFilter {
+  key: string;
+  values: string[];
+}
+
+export interface DiscoveryMonitorTemplate {
+  interval_seconds: number;
+  timeout_seconds: number;
+  http_path: string;
+  use_target_group_health_path: boolean;
+  expected_statuses?: number[];
+  /** Opt-in. Weakens TLS verification for the created HTTPS monitors. */
+  skip_tls_verify: boolean;
+  follow_redirects: boolean;
+}
+
+/** Discovery source as returned by the API. The external id is never returned. */
+export interface DiscoverySource {
+  id: string;
+  name: string;
+  enabled: boolean;
+  mode: DiscoveryMode;
+  aws_credential_id: string;
+  role_arn: string | null;
+  external_id_configured: boolean;
+  regions: string[];
+  lb_types: DiscoveryLbType[];
+  schemes: DiscoveryScheme[];
+  include_tags: DiscoveryTagFilter[];
+  exclude_tags: DiscoveryTagFilter[];
+  scan_interval_seconds: number;
+  max_monitors: number;
+  /** When true, the LB tag `pulse:host` is used as the monitor hostname. */
+  allow_host_tag: boolean;
+  monitor_template: DiscoveryMonitorTemplate;
+  last_scan_at: string | null;
+  last_scan_status: DiscoveryScanStatus | null;
+  last_scan_error: string | null;
+  resource_counts: Partial<Record<DiscoveryResourceState, number>>;
+  /** True while a scan of this source holds the scan lease. */
+  scanning: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+/**
+ * Create/update body. `external_id` is write-only: omit on update to keep the
+ * stored value, send "" to clear it.
+ */
+export interface DiscoverySourceInput {
+  name: string;
+  enabled: boolean;
+  mode: DiscoveryMode;
+  aws_credential_id: string;
+  role_arn: string | null;
+  external_id?: string;
+  regions: string[];
+  lb_types: DiscoveryLbType[];
+  schemes: DiscoveryScheme[];
+  include_tags: DiscoveryTagFilter[];
+  exclude_tags: DiscoveryTagFilter[];
+  scan_interval_seconds: number;
+  max_monitors: number;
+  allow_host_tag: boolean;
+  monitor_template: DiscoveryMonitorTemplate;
+}
+
+/** Body of POST /discovery-sources/preview. `source_id` reuses the stored external id. */
+export interface DiscoveryPreviewInput extends DiscoverySourceInput {
+  source_id?: string;
+}
+
+export interface DiscoveryMonitorPreview {
+  name: string;
+  type: string;
+  target: string;
+  interval_seconds: number;
+  timeout_seconds: number;
+}
+
+export interface DiscoveredResource {
+  id: string;
+  source_id: string;
+  account_id: string;
+  region: string;
+  lb_arn: string;
+  lb_name: string;
+  lb_type: DiscoveryLbType;
+  scheme: DiscoveryScheme;
+  dns_name: string;
+  listener_arn: string;
+  protocol: string;
+  port: number;
+  host: string | null;
+  health_path: string | null;
+  tags: Record<string, string>;
+  state: DiscoveryResourceState;
+  monitor_id: string | null;
+  paused_by_discovery: boolean;
+  first_seen_at: string;
+  last_seen_at: string;
+}
+
+/** One scanned listener of a preview (nothing is stored, so no id/state). */
+export interface PreviewResource {
+  account_id: string;
+  region: string;
+  lb_arn: string;
+  lb_name: string;
+  lb_type: DiscoveryLbType;
+  scheme: DiscoveryScheme;
+  dns_name: string;
+  listener_arn: string;
+  protocol: string;
+  port: number;
+  host: string | null;
+  health_path: string | null;
+  tags: Record<string, string>;
+  /** The monitor this listener would create; null when it cannot be mapped. */
+  monitor: DiscoveryMonitorPreview | null;
+}
+
+export interface DiscoveryRegionError {
+  region: string;
+  error: string;
+}
+
+export interface DiscoveryPreviewResult {
+  resources: PreviewResource[];
+  region_errors: DiscoveryRegionError[];
+  /** True when the 1000-listener cap cut the result. */
+  truncated: boolean;
+}
+
+export interface DiscoveryTestResult {
+  account_id: string;
+  arn: string;
+}
+
+export interface DiscoveryScanStarted {
+  status: 'started';
+}
+
+export interface DiscoveryImportResult {
+  created: { resource_id: string; monitor_id: string }[];
+  skipped: { resource_id: string; reason: string }[];
+}
+
+/** Result of ignore/unignore: how many rows actually changed state. */
+export interface DiscoveryStateChangeResult {
+  updated: number;
+}
