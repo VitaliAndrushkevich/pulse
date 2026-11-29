@@ -349,7 +349,7 @@ Docker Compose automatically merges this with the base file.
 
 | Layer | Technology |
 |-------|-----------|
-| Backend | Go 1.26, Gin, pgx/v5, sqlc, gorilla/websocket, golang-jwt/jwt/v5 |
+| Backend | Go 1.27, Gin, pgx/v5, sqlc, gorilla/websocket, golang-jwt/jwt/v5 |
 | Frontend | Svelte 5, SvelteKit 2, Vite 8, TypeScript strict, Tailwind CSS 3.4, uPlot |
 | Database | PostgreSQL 16 + TimescaleDB 2.17 |
 | Protocols | HTTP/HTTPS, HTTP/3 (QUIC), TCP, UDP, WebSocket, gRPC, DNS, ICMP (raw sockets), SMTP |

@@ -1,6 +1,6 @@
 module github.com/vandrushkevich/pulse/mcp
 
-go 1.26.0
+go 1.27.4
 
 require (
 	github.com/modelcontextprotocol/go-sdk v1.8.0

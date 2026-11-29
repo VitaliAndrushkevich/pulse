@@ -15,7 +15,7 @@ RUN pnpm run build
 # =============================================================================
 # Stage 2: Build Go Binary (with embedded frontend assets)
 # =============================================================================
-FROM golang:1.26-alpine AS go-builder
+FROM golang:1.27.4-alpine AS go-builder
 
 WORKDIR /src/backend
 COPY backend/go.mod backend/go.sum ./
