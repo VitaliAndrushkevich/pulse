@@ -1009,5 +1009,52 @@
     "firstLoginTitle": "Choisissez votre mot de passe",
     "firstLoginDescription": "Saisissez le mot de passe temporaire fourni par votre administrateur, puis choisissez un mot de passe différent pour continuer.",
     "sessionError": "Impossible de vérifier votre session. Réessayez pour continuer."
+  },
+  "awsCredentials": {
+    "title": "Identifiants AWS",
+    "description": "Gérez les clés d’accès AWS utilisées par les intégrations AWS. Les secrets sont en écriture seule et ne sont jamais réaffichés.",
+    "empty": "Aucun identifiant AWS configuré.",
+    "loadError": "Échec du chargement des identifiants AWS.",
+    "add": "Ajouter un identifiant",
+    "edit": "Modifier",
+    "name": "Nom",
+    "keyId": "ID de clé d’accès",
+    "secret": "Clé d’accès secrète",
+    "createdAt": "Créé le {date}",
+    "keyHint": "ID de clé : {hint}",
+    "secretSaved": "Secret enregistré",
+    "editHelp": "Laissez l’ID de clé et le secret vides pour les conserver. Pour effectuer une rotation, saisissez les deux.",
+    "create": "Créer",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "list": "Identifiants AWS",
+    "test": "Tester la connexion",
+    "testing": "Test en cours…",
+    "testAccount": "ID de compte : {account}",
+    "testArn": "ARN : {arn}",
+    "deleteTitle": "Supprimer l’identifiant AWS",
+    "deleteDescription": "Supprimer l’identifiant « {name} » ? Cette action est irréversible.",
+    "deleteConfirm": "Supprimer",
+    "saved": "Identifiant AWS enregistré.",
+    "deleted": "Identifiant AWS supprimé.",
+    "validation": {
+      "nameRequired": "Le nom est obligatoire.",
+      "nameTooLong": "Le nom ne doit pas dépasser 100 caractères.",
+      "keyIdInvalid": "L’ID de clé d’accès doit commencer par AKIA suivi de 16 lettres majuscules ou chiffres.",
+      "secretInvalid": "La clé d’accès secrète doit comporter 40 caractères (lettres, chiffres, /, + ou =).",
+      "pairRequired": "Saisissez à la fois l’ID de clé d’accès et le secret, ou laissez les deux vides.",
+      "keyIdTemporary": "Les clés d’accès temporaires (ASIA…) ne sont pas prises en charge. Utilisez une clé d’accès d’utilisateur IAM à long terme (AKIA…)."
+    },
+    "errors": {
+      "inUse": "Cet identifiant est utilisé et ne peut pas être supprimé.",
+      "authFailed": "AWS a rejeté ces identifiants.",
+      "unreachable": "Impossible de joindre AWS. Réessayez plus tard.",
+      "busy": "Un autre test est en cours. Réessayez dans un instant.",
+      "generic": "Échec de la requête.",
+      "validation": "Le serveur a rejeté les données envoyées. Vérifiez les champs et réessayez.",
+      "nameConflict": "Un identifiant portant ce nom existe déjà.",
+      "payloadTooLarge": "La requête est trop volumineuse.",
+      "forbidden": "Les clés AWS ne peuvent être gérées que depuis une session administrateur."
+    }
   }
 }

@@ -7,11 +7,11 @@ import (
 )
 
 const (
-	defaultPulsePort         = "8080"
-	defaultDatabaseURL       = "postgres://pulse:pulse@localhost:5432/pulse?sslmode=disable"
-	defaultMigrationsURI     = "file://migrations"
-	defaultSchedulerWorkers  = 50 // dev-friendly default; production deploys should set PULSE_SCHEDULER_WORKERS=200
-	defaultJWTExpiry         = "24h"
+	defaultPulsePort        = "8080"
+	defaultDatabaseURL      = "postgres://pulse:pulse@localhost:5432/pulse?sslmode=disable"
+	defaultMigrationsURI    = "file://migrations"
+	defaultSchedulerWorkers = 50 // dev-friendly default; production deploys should set PULSE_SCHEDULER_WORKERS=200
+	defaultJWTExpiry        = "24h"
 )
 
 // App stores runtime configuration for the Pulse API process.
@@ -27,6 +27,11 @@ type App struct {
 	MetricsUser      string // Basic Auth username for /metrics (empty = no auth)
 	MetricsPassword  string // Basic Auth password for /metrics (empty = no auth)
 	ResetAdmin       bool   // PULSE_RESET_ADMIN — re-enables setup flow for credential reset
+
+	// AWSAllowAmbientCredentials (PULSE_AWS_ALLOW_AMBIENT_CREDENTIALS) permits the
+	// AWS SDK default credential chain when no stored credential is selected.
+	// Exactly "true" enables it; default is false.
+	AWSAllowAmbientCredentials bool
 }
 
 // Migrate stores runtime configuration for the migration command.
@@ -49,6 +54,8 @@ func LoadApp() App {
 		MetricsUser:      getEnv("PULSE_METRICS_USER", ""),
 		MetricsPassword:  getEnv("PULSE_METRICS_PASSWORD", ""),
 		ResetAdmin:       strings.EqualFold(getEnv("PULSE_RESET_ADMIN", ""), "true"),
+
+		AWSAllowAmbientCredentials: getEnv("PULSE_AWS_ALLOW_AMBIENT_CREDENTIALS", "") == "true",
 	}
 }
 

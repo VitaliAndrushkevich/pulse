@@ -1009,5 +1009,52 @@
     "firstLoginTitle": "비밀번호 설정",
     "firstLoginDescription": "관리자가 제공한 임시 비밀번호를 입력한 다음 다른 비밀번호를 설정하여 계속하세요.",
     "sessionError": "세션을 확인할 수 없습니다. 계속하려면 다시 시도하세요."
+  },
+  "awsCredentials": {
+    "title": "AWS 자격 증명",
+    "description": "AWS 연동에 사용되는 AWS 액세스 키를 관리합니다. 시크릿은 쓰기 전용이며 다시 표시되지 않습니다.",
+    "empty": "구성된 AWS 자격 증명이 없습니다.",
+    "loadError": "AWS 자격 증명을 불러오지 못했습니다.",
+    "add": "자격 증명 추가",
+    "edit": "편집",
+    "name": "이름",
+    "keyId": "액세스 키 ID",
+    "secret": "시크릿 액세스 키",
+    "createdAt": "생성일: {date}",
+    "keyHint": "키 ID: {hint}",
+    "secretSaved": "시크릿 저장됨",
+    "editHelp": "키 ID와 시크릿을 비워 두면 기존 값이 유지됩니다. 교체하려면 둘 다 입력하세요.",
+    "create": "생성",
+    "save": "저장",
+    "cancel": "취소",
+    "list": "AWS 자격 증명",
+    "test": "연결 테스트",
+    "testing": "테스트 중…",
+    "testAccount": "계정 ID: {account}",
+    "testArn": "ARN: {arn}",
+    "deleteTitle": "AWS 자격 증명 삭제",
+    "deleteDescription": "자격 증명 \"{name}\"을(를) 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다.",
+    "deleteConfirm": "삭제",
+    "saved": "AWS 자격 증명이 저장되었습니다.",
+    "deleted": "AWS 자격 증명이 삭제되었습니다.",
+    "validation": {
+      "nameRequired": "이름은 필수입니다.",
+      "nameTooLong": "이름은 100자 이하여야 합니다.",
+      "keyIdInvalid": "액세스 키 ID는 AKIA로 시작하고 그 뒤에 대문자 또는 숫자 16자가 와야 합니다.",
+      "secretInvalid": "시크릿 액세스 키는 40자(문자, 숫자, /, + 또는 =)여야 합니다.",
+      "pairRequired": "액세스 키 ID와 시크릿을 모두 입력하거나 둘 다 비워 두세요.",
+      "keyIdTemporary": "임시 액세스 키(ASIA…)는 지원되지 않습니다. 장기 IAM 사용자 액세스 키(AKIA…)를 사용하세요."
+    },
+    "errors": {
+      "inUse": "이 자격 증명은 사용 중이므로 삭제할 수 없습니다.",
+      "authFailed": "AWS가 이 자격 증명을 거부했습니다.",
+      "unreachable": "AWS에 연결할 수 없습니다. 나중에 다시 시도하세요.",
+      "busy": "다른 테스트가 실행 중입니다. 잠시 후 다시 시도하세요.",
+      "generic": "요청에 실패했습니다.",
+      "validation": "서버가 제출된 데이터를 거부했습니다. 필드를 확인하고 다시 시도하세요.",
+      "nameConflict": "이 이름의 자격 증명이 이미 있습니다.",
+      "payloadTooLarge": "요청이 너무 큽니다.",
+      "forbidden": "AWS 키는 관리자 세션에서만 관리할 수 있습니다."
+    }
   }
 }

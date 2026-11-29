@@ -126,6 +126,7 @@ On first launch you'll be guided through initial setup to create your admin acco
 | `PULSE_SECRET_KEY` | AES-256-GCM key for secrets at rest (base64, 32 bytes) | **required** |
 | `PULSE_JWT_SECRET` | Secret for signing JWT tokens | **required** |
 | `PULSE_JWT_EXPIRY` | JWT token expiry duration (Go duration) | `24h` |
+| `PULSE_AWS_ALLOW_AMBIENT_CREDENTIALS` | Allow the AWS SDK default credential chain when no stored AWS credential is selected (exactly `true` enables) | `false` |
 | `PULSE_BASE_URL` | Public URL for email links and WebSocket origin validation (e.g. `https://pulse.example.com`) | *(empty — links omitted, WS allows all origins)* |
 | `PULSE_NOTIFICATION_WORKERS` | Number of concurrent notification delivery workers | `50` |
 | `PULSE_NOTIFICATION_DRAIN_TIMEOUT` | Max time to drain in-flight notifications on shutdown (Go duration) | `30s` |

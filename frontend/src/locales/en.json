@@ -1009,5 +1009,52 @@
     "firstLoginTitle": "Choose your password",
     "firstLoginDescription": "Enter the temporary password provided by your administrator, then choose a different password to continue.",
     "sessionError": "Unable to verify your session. Retry to continue."
+  },
+  "awsCredentials": {
+    "title": "AWS credentials",
+    "description": "Manage AWS access keys used by AWS integrations. Secrets are write-only and never shown again.",
+    "empty": "No AWS credentials configured.",
+    "loadError": "Failed to load AWS credentials.",
+    "add": "Add credential",
+    "edit": "Edit",
+    "name": "Name",
+    "keyId": "Access key ID",
+    "secret": "Secret access key",
+    "createdAt": "Created {date}",
+    "keyHint": "Key ID: {hint}",
+    "secretSaved": "Secret saved",
+    "editHelp": "Leave the key ID and secret empty to keep them. To rotate, enter both.",
+    "create": "Create",
+    "save": "Save",
+    "cancel": "Cancel",
+    "list": "AWS credentials",
+    "test": "Test connection",
+    "testing": "Testing…",
+    "testAccount": "Account ID: {account}",
+    "testArn": "ARN: {arn}",
+    "deleteTitle": "Delete AWS credential",
+    "deleteDescription": "Delete credential \"{name}\"? This cannot be undone.",
+    "deleteConfirm": "Delete",
+    "saved": "AWS credential saved.",
+    "deleted": "AWS credential deleted.",
+    "validation": {
+      "nameRequired": "Name is required.",
+      "nameTooLong": "Name must be 100 characters or fewer.",
+      "keyIdInvalid": "Access key ID must look like AKIA followed by 16 uppercase letters or digits.",
+      "secretInvalid": "Secret access key must be 40 characters (letters, digits, /, + or =).",
+      "pairRequired": "Enter both the access key ID and the secret, or leave both empty.",
+      "keyIdTemporary": "Temporary access keys (ASIA…) are not supported. Use a long-term IAM user access key (AKIA…)."
+    },
+    "errors": {
+      "inUse": "This credential is in use and cannot be deleted.",
+      "authFailed": "AWS rejected these credentials.",
+      "unreachable": "AWS could not be reached. Try again later.",
+      "busy": "Another test is running. Try again in a moment.",
+      "generic": "Request failed.",
+      "validation": "The server rejected the submitted data. Check the fields and try again.",
+      "nameConflict": "A credential with this name already exists.",
+      "payloadTooLarge": "The request is too large.",
+      "forbidden": "AWS keys can only be managed from an admin session."
+    }
   }
 }

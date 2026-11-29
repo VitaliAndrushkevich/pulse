@@ -202,6 +202,7 @@ Source of truth: `backend/internal/config/config.go`, `backend/cmd/pulse/main.go
 | `PULSE_BASE_URL` | empty | Public URL for email links and WS Origin validation (empty → links omitted, all origins allowed) |
 | `PULSE_METRICS_USER` / `PULSE_METRICS_PASSWORD` | empty | Basic Auth on `/metrics` only when both are set |
 | `PULSE_RESET_ADMIN` | disabled | `true` re-enables the setup flow for admin credential reset |
+| `PULSE_AWS_ALLOW_AMBIENT_CREDENTIALS` | `false` | Exactly `true` lets AWS integrations fall back to the SDK default credential chain (env, shared config, IMDS/IRSA) when no stored AWS credential is selected; otherwise only stored `/api/v1/aws-credentials` keys are used |
 | `PULSE_OPENAPI_DIR` | `api` | Dir with `openapi.yaml` served by Swagger in dev |
 | `PULSE_RETENTION_CHECK_INTERVAL` | `1h` | Retention sweep interval, range 1m–168h |
 | `PULSE_MAX_METRIC_TAG_KEYS` | `10` | Max tag keys promoted to Prometheus labels |

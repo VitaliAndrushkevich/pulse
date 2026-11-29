@@ -131,7 +131,9 @@ func TestMultiuserRouterAuthorization(t *testing.T) {
 			{"POST", "/api/v1/heartbeats"}, {"POST", "/api/v1/heartbeats/invalid/rotate-token"},
 			{"GET", "/api/v1/users"}, {"POST", "/api/v1/users"}, {"GET", "/api/v1/tokens"},
 			{"GET", "/api/v1/notifications/channels"}, {"GET", "/api/v1/notifications/smtp-settings"},
-			{"GET", "/api/v1/monitors/invalid/credentials"}, {"POST", "/api/v1/grpc/reflect"},
+			{"GET", "/api/v1/monitors/invalid/credentials"},
+			{"GET", "/api/v1/aws-credentials"}, {"GET", "/api/v1/aws-credentials/invalid"}, {"POST", "/api/v1/aws-credentials"},
+			{"PUT", "/api/v1/aws-credentials/invalid"}, {"DELETE", "/api/v1/aws-credentials/invalid"}, {"POST", "/api/v1/aws-credentials/invalid/test"}, {"POST", "/api/v1/grpc/reflect"},
 		} {
 			request(route.method, route.path, 403, "FORBIDDEN")
 		}
@@ -139,6 +141,7 @@ func TestMultiuserRouterAuthorization(t *testing.T) {
 	t.Run("role changes apply to an existing session", func(t *testing.T) {
 		user.Role = "admin"
 		request(http.MethodDelete, "/api/v1/monitors/invalid", 400, "INVALID_ID")
+		request(http.MethodGet, "/api/v1/aws-credentials/invalid", 400, "INVALID_ID")
 		user.Role = "read_only"
 		request(http.MethodDelete, "/api/v1/monitors/invalid", 403, "FORBIDDEN")
 	})

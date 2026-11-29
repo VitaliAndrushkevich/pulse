@@ -1009,5 +1009,52 @@
     "firstLoginTitle": "设置你的密码",
     "firstLoginDescription": "输入管理员提供的临时密码，然后设置一个不同的密码以继续。",
     "sessionError": "无法验证你的会话。请重试以继续。"
+  },
+  "awsCredentials": {
+    "title": "AWS 凭证",
+    "description": "管理 AWS 集成使用的 AWS 访问密钥。密钥仅可写入，之后不会再次显示。",
+    "empty": "尚未配置 AWS 凭证。",
+    "loadError": "加载 AWS 凭证失败。",
+    "add": "添加凭证",
+    "edit": "编辑",
+    "name": "名称",
+    "keyId": "访问密钥 ID",
+    "secret": "秘密访问密钥",
+    "createdAt": "创建于 {date}",
+    "keyHint": "密钥 ID：{hint}",
+    "secretSaved": "密钥已保存",
+    "editHelp": "将密钥 ID 和秘密访问密钥留空即可保留现有值。如需轮换，请同时填写两者。",
+    "create": "创建",
+    "save": "保存",
+    "cancel": "取消",
+    "list": "AWS 凭证",
+    "test": "测试连接",
+    "testing": "测试中…",
+    "testAccount": "账户 ID：{account}",
+    "testArn": "ARN：{arn}",
+    "deleteTitle": "删除 AWS 凭证",
+    "deleteDescription": "删除凭证「{name}」？此操作无法撤销。",
+    "deleteConfirm": "删除",
+    "saved": "AWS 凭证已保存。",
+    "deleted": "AWS 凭证已删除。",
+    "validation": {
+      "nameRequired": "名称为必填项。",
+      "nameTooLong": "名称不能超过 100 个字符。",
+      "keyIdInvalid": "访问密钥 ID 必须以 AKIA 开头，后跟 16 个大写字母或数字。",
+      "secretInvalid": "秘密访问密钥必须为 40 个字符（字母、数字、/、+ 或 =）。",
+      "pairRequired": "请同时填写访问密钥 ID 和秘密访问密钥，或将两者都留空。",
+      "keyIdTemporary": "不支持临时访问密钥（ASIA…）。请使用 IAM 用户的长期访问密钥（AKIA…）。"
+    },
+    "errors": {
+      "inUse": "此凭证正在使用中，无法删除。",
+      "authFailed": "AWS 拒绝了这些凭证。",
+      "unreachable": "无法连接到 AWS。请稍后重试。",
+      "busy": "另一项测试正在运行。请稍后重试。",
+      "generic": "请求失败。",
+      "validation": "服务器拒绝了提交的数据。请检查各字段后重试。",
+      "nameConflict": "已存在同名凭证。",
+      "payloadTooLarge": "请求过大。",
+      "forbidden": "AWS 密钥只能在管理员会话中管理。"
+    }
   }
 }

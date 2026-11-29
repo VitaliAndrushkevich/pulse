@@ -134,6 +134,9 @@ func NewRouter(deps Deps) *gin.Engine {
 	credentialHandler := handlers.NewCredentialHandler(deps.Queries, deps.SecretKey)
 	credentialHandler.Register(protected)
 
+	// AWS credentials (admin-only, including GET; see authorizeRequest).
+	handlers.NewAWSCredentialHandler(deps.Queries, deps.SecretKey).Register(protected)
+
 	// Monitor stats — uptime percentages + SSL info (Kuma-style details).
 	monitorStatsHandler := handlers.NewMonitorStatsHandler(deps.Queries)
 	monitorStatsHandler.Register(protected)
@@ -325,8 +328,13 @@ func authorizeRequest() gin.HandlerFunc {
 			forbidden(c, "PASSWORD_CHANGE_REQUIRED", "change your temporary password before continuing")
 			return
 		}
+		// AWS keys are managed only from an admin browser session, never with API tokens.
+		if strings.HasPrefix(path, "/api/v1/aws-credentials") && c.GetString("auth_type") != "jwt" {
+			forbidden(c, "FORBIDDEN", "AWS credentials can only be managed from an admin session")
+			return
+		}
 		adminOnly := c.Request.Method != http.MethodGet && c.Request.Method != http.MethodHead
-		adminOnly = adminOnly || strings.HasPrefix(path, "/api/v1/users") || strings.HasPrefix(path, "/api/v1/tokens") || strings.HasPrefix(path, "/api/v1/notifications") || strings.Contains(path, "/credentials")
+		adminOnly = adminOnly || strings.HasPrefix(path, "/api/v1/users") || strings.HasPrefix(path, "/api/v1/tokens") || strings.HasPrefix(path, "/api/v1/notifications") || strings.HasPrefix(path, "/api/v1/aws-credentials") || strings.Contains(path, "/credentials")
 		if adminOnly && c.GetString("role") != "admin" {
 			forbidden(c, "FORBIDDEN", "administrator access required")
 			return

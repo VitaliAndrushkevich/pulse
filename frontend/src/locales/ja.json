@@ -1009,5 +1009,52 @@
     "firstLoginTitle": "パスワードを設定",
     "firstLoginDescription": "管理者から提供された仮パスワードを入力し、別のパスワードを設定して続行してください。",
     "sessionError": "セッションを確認できませんでした。再試行して続行してください。"
+  },
+  "awsCredentials": {
+    "title": "AWS 認証情報",
+    "description": "AWS 連携で使用する AWS アクセスキーを管理します。シークレットは書き込み専用で、再表示されません。",
+    "empty": "AWS 認証情報が設定されていません。",
+    "loadError": "AWS 認証情報の読み込みに失敗しました。",
+    "add": "認証情報を追加",
+    "edit": "編集",
+    "name": "名前",
+    "keyId": "アクセスキー ID",
+    "secret": "シークレットアクセスキー",
+    "createdAt": "作成日: {date}",
+    "keyHint": "キー ID: {hint}",
+    "secretSaved": "シークレット保存済み",
+    "editHelp": "キー ID とシークレットを空のままにすると現在の値が維持されます。ローテーションするには両方を入力してください。",
+    "create": "作成",
+    "save": "保存",
+    "cancel": "キャンセル",
+    "list": "AWS 認証情報",
+    "test": "接続をテスト",
+    "testing": "テスト中…",
+    "testAccount": "アカウント ID: {account}",
+    "testArn": "ARN: {arn}",
+    "deleteTitle": "AWS 認証情報を削除",
+    "deleteDescription": "認証情報「{name}」を削除しますか？この操作は元に戻せません。",
+    "deleteConfirm": "削除",
+    "saved": "AWS 認証情報を保存しました。",
+    "deleted": "AWS 認証情報を削除しました。",
+    "validation": {
+      "nameRequired": "名前は必須です。",
+      "nameTooLong": "名前は 100 文字以内で入力してください。",
+      "keyIdInvalid": "アクセスキー ID は AKIA で始まり、その後に大文字または数字 16 文字が続く形式にしてください。",
+      "secretInvalid": "シークレットアクセスキーは 40 文字（英字、数字、/、+、=）にしてください。",
+      "pairRequired": "アクセスキー ID とシークレットの両方を入力するか、両方を空のままにしてください。",
+      "keyIdTemporary": "一時的なアクセスキー（ASIA…）はサポートされていません。IAM ユーザーの長期アクセスキー（AKIA…）を使用してください。"
+    },
+    "errors": {
+      "inUse": "この認証情報は使用中のため削除できません。",
+      "authFailed": "AWS がこの認証情報を拒否しました。",
+      "unreachable": "AWS に接続できませんでした。後でもう一度お試しください。",
+      "busy": "別のテストを実行中です。しばらくしてからもう一度お試しください。",
+      "generic": "リクエストに失敗しました。",
+      "validation": "サーバーが送信されたデータを拒否しました。入力内容を確認して再試行してください。",
+      "nameConflict": "この名前の認証情報は既に存在します。",
+      "payloadTooLarge": "リクエストが大きすぎます。",
+      "forbidden": "AWS キーは管理者セッションからのみ管理できます。"
+    }
   }
 }

@@ -24,6 +24,16 @@ type ApiToken struct {
 	Prefix     string             `db:"prefix" json:"prefix"`
 }
 
+type AwsCredential struct {
+	ID                 uuid.UUID `db:"id" json:"id"`
+	Name               string    `db:"name" json:"name"`
+	AccessKeyIDEnc     []byte    `db:"access_key_id_enc" json:"access_key_id_enc"`
+	SecretAccessKeyEnc []byte    `db:"secret_access_key_enc" json:"secret_access_key_enc"`
+	AccessKeyIDHint    string    `db:"access_key_id_hint" json:"access_key_id_hint"`
+	CreatedAt          time.Time `db:"created_at" json:"created_at"`
+	UpdatedAt          time.Time `db:"updated_at" json:"updated_at"`
+}
+
 type ChannelBinding struct {
 	ID                      uuid.UUID       `db:"id" json:"id"`
 	ChannelID               uuid.UUID       `db:"channel_id" json:"channel_id"`
