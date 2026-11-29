@@ -19,9 +19,36 @@ func sanitizeHeaders(headers http.Header) http.Header {
 	return clean
 }
 
-// sanitizePath redacts the token query parameter from URL paths to prevent
-// credential leakage in logs (e.g. /ws?token=eyJ... → /ws?token=[REDACTED]).
+// sanitizePath redacts credentials carried in URL paths to prevent leakage in
+// logs: the token query parameter (/ws?token=eyJ... → /ws?token=[REDACTED])
+// and the heartbeat ping token segment (/ping/abc... → /ping/[REDACTED]).
 func sanitizePath(rawPath string) string {
+	return sanitizeTokenQuery(sanitizePingPath(rawPath))
+}
+
+// pingPrefix is the root-level heartbeat ping route. Its path segment is a
+// bearer secret (the raw ping token), so it must never reach the access log.
+const pingPrefix = "/ping/"
+
+// sanitizePingPath redacts the token segment of /ping/{token}[/fail][?query]
+// (e.g. /ping/abc.../fail → /ping/[REDACTED]/fail).
+func sanitizePingPath(rawPath string) string {
+	if !strings.HasPrefix(rawPath, pingPrefix) {
+		return rawPath
+	}
+	rest := rawPath[len(pingPrefix):]
+	end := strings.IndexAny(rest, "/?")
+	if end == -1 {
+		end = len(rest)
+	}
+	if end == 0 {
+		return rawPath
+	}
+	return pingPrefix + "[REDACTED]" + rest[end:]
+}
+
+// sanitizeTokenQuery redacts the value of a token query parameter.
+func sanitizeTokenQuery(rawPath string) string {
 	idx := strings.Index(rawPath, "token=")
 	if idx == -1 {
 		return rawPath
