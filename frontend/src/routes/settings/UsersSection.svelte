@@ -21,6 +21,12 @@
   let resetPassword = $state('');
   const inputClass = 'mt-1 block w-full rounded-md border border-[var(--color-border)] bg-surface px-3 py-2 text-sm text-primary';
   const buttonClass = 'rounded-md border border-[var(--color-border)] px-3 py-2 text-sm text-primary disabled:opacity-50';
+  function roleLabelKey(value: UserRole) {
+    return value === 'admin' ? 'users.admin' : value === 'read_write' ? 'users.readWrite' : 'users.readOnly';
+  }
+  function makeRoleKey(value: UserRole) {
+    return value === 'admin' ? 'users.makeAdmin' : value === 'read_write' ? 'users.makeReadWrite' : 'users.makeReadOnly';
+  }
   function validPassword(value: string) {
     const bytes = new TextEncoder().encode(value).length;
     return bytes >= 8 && bytes <= 72;
@@ -89,6 +95,7 @@
     <label class="text-sm text-primary" for="user-role">{t('users.role')}
       <SelectField class="mt-1 w-full" id="user-role" bind:value={role} disabled={busy}>
         <option value="read_only">{t('users.readOnly')}</option>
+        <option value="read_write">{t('users.readWrite')}</option>
         <option value="admin">{t('users.admin')}</option>
       </SelectField>
     </label>
@@ -104,10 +111,12 @@
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div class="min-w-0">
               <p class="break-all text-sm font-medium text-primary">{user.email}{self ? ` (${t('users.you')})` : ''}</p>
-              <p class="text-xs text-secondary">{t(user.role === 'admin' ? 'users.admin' : 'users.readOnly')} · {t(user.enabled ? 'users.enabled' : 'users.disabled')}{user.must_change_password ? ` · ${t('users.passwordPending')}` : ''}</p>
+              <p class="text-xs text-secondary">{t(roleLabelKey(user.role))} · {t(user.enabled ? 'users.enabled' : 'users.disabled')}{user.must_change_password ? ` · ${t('users.passwordPending')}` : ''}</p>
             </div>
             <div class="flex flex-wrap gap-2">
-              <button type="button" class={buttonClass} disabled={busy || self} onclick={() => run(() => updateUser(user.id, { role: user.role === 'admin' ? 'read_only' : 'admin' }), t('users.updated'))}>{t(user.role === 'admin' ? 'users.makeReadOnly' : 'users.makeAdmin')}</button>
+              {#each (['read_only', 'read_write', 'admin'] as UserRole[]).filter((target) => target !== user.role) as target (target)}
+                <button type="button" class={buttonClass} disabled={busy || self} onclick={() => run(() => updateUser(user.id, { role: target }), t('users.updated'))}>{t(makeRoleKey(target))}</button>
+              {/each}
               <button type="button" class={buttonClass} disabled={busy || self} onclick={() => run(() => updateUser(user.id, { enabled: !user.enabled }), t('users.updated'))}>{t(user.enabled ? 'users.disable' : 'users.enable')}</button>
               {#if !self}<button type="button" class={buttonClass} disabled={busy} onclick={() => { resetting = user.id; resetPassword = ''; }}>{t('users.resetPassword')}</button>{/if}
             </div>

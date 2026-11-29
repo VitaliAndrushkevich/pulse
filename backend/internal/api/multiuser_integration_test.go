@@ -129,7 +129,7 @@ func TestMultiuserRouterAuthorization(t *testing.T) {
 		for _, route := range []struct{ method, path string }{
 			{"POST", "/api/v1/monitors"}, {"PUT", "/api/v1/monitors/invalid"}, {"DELETE", "/api/v1/monitors/invalid"},
 			{"POST", "/api/v1/heartbeats"}, {"POST", "/api/v1/heartbeats/invalid/rotate-token"},
-			{"GET", "/api/v1/users"}, {"POST", "/api/v1/users"}, {"GET", "/api/v1/tokens"},
+			{"GET", "/api/v1/users"}, {"POST", "/api/v1/users"},
 			{"GET", "/api/v1/notifications/channels"}, {"GET", "/api/v1/notifications/smtp-settings"},
 			{"GET", "/api/v1/monitors/invalid/credentials"},
 			{"GET", "/api/v1/aws-credentials"}, {"GET", "/api/v1/aws-credentials/invalid"}, {"POST", "/api/v1/aws-credentials"},

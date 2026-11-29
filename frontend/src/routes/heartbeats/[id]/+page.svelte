@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { isAdmin } from '#lib/stores/auth.svelte.ts';
+  import { canWrite, isAdmin } from '#lib/stores/auth.svelte.ts';
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
   import { untrack } from 'svelte';
@@ -177,7 +177,7 @@
         ></span>
         <h1 class="truncate text-2xl font-bold tracking-tight text-primary">{heartbeat.name}</h1>
       </div>
-      {#if isAdmin()}
+      {#if canWrite()}
         <div class="flex items-center gap-2">
           <a
             href="/heartbeats/{heartbeat.id}/edit"
@@ -240,7 +240,7 @@
         </div>
       {/if}
 
-      {#if isAdmin()}
+      {#if canWrite()}
         <!-- Ping URL / rotate -->
       <div class="mt-6 border-t border-[var(--color-border)] pt-4">
           <div class="flex items-center justify-between">
@@ -273,7 +273,7 @@
 
     <!-- Usage examples -->
 
-    {#if isAdmin()}
+    {#if canWrite()}
       <PingExamples pingUrl={pingUrl} pingFailUrl={pingFailUrl} />
     {/if}
 

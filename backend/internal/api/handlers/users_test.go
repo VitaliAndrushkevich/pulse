@@ -184,3 +184,14 @@ func TestManagedUserValidationAndSelfProtection(t *testing.T) {
 		t.Fatalf("unexpected duplicate email error: %s", w.Body.String())
 	}
 }
+
+func TestManagedUserAcceptsReadWriteRole(t *testing.T) {
+	fake := &managedUserDB{}
+	router := managedUserRouter(fake, uuid.New())
+	managedRequest(t, router, "POST", "/api/v1/users", `{"email":"editor@example.com","password":"temporary-pass","role":"read_write"}`, 201)
+	if fake.user.Role != "read_write" {
+		t.Fatalf("role not stored: %+v", fake.user)
+	}
+	// Role validation runs before any transaction, so unknown roles fail with 400.
+	managedRequest(t, router, "PATCH", "/api/v1/users/"+fake.user.ID.String(), `{"role":"owner"}`, 400)
+}

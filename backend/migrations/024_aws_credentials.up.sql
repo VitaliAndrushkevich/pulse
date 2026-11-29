@@ -1,4 +1,4 @@
--- 023 is intentionally skipped (reserved by another branch).
+-- AWS key store for AWS integrations (SNS channel, ALB/NLB discovery).
 CREATE TABLE aws_credentials (
     id                    UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
     name                  TEXT        NOT NULL,

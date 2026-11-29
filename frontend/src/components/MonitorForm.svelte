@@ -5,6 +5,7 @@
   import { validateName, validateTarget, validateInterval, validateTimeout, validateType } from '#lib/validation.ts';
   import { formatSecretReference } from '#lib/format.ts';
   import { t } from '#lib/i18n/index.ts';
+  import { isAdmin } from '#lib/stores/auth.svelte.ts';
   import AuthSection from './AuthSection.svelte';
   import CredentialForm from './CredentialForm.svelte';
   import GrpcSettingsForm from './GrpcSettingsForm.svelte';
@@ -584,7 +585,7 @@
   {/if}
 
   <!-- Authentication Section (HTTP and WebSocket only) -->
-  {#if showAuthSection}
+  {#if showAuthSection && isAdmin()}
     {#if mode === 'edit' && monitorId}
       <AuthSection {monitorId} />
     {:else}

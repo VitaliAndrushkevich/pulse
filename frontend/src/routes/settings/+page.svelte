@@ -23,13 +23,13 @@
     <div class="max-w-xl"><LanguageSelector /></div>
   </section>
 
+  <CollapsibleSection title={t('settings.tokens.title')} description={t('settings.tokens.description')} defaultOpen={true}>
+    <ApiTokenSection />
+  </CollapsibleSection>
+
   {#if isAdmin()}
   <CollapsibleSection title={t('users.title')} description={t('users.description')} defaultOpen={true}>
     <UsersSection />
-  </CollapsibleSection>
-
-  <CollapsibleSection title={t('settings.tokens.title')} description={t('settings.tokens.description')} defaultOpen={true}>
-    <ApiTokenSection />
   </CollapsibleSection>
 
   <CollapsibleSection title={t('notifications.smtpSettings.title')} description={t('notifications.smtpSettings.description')}>

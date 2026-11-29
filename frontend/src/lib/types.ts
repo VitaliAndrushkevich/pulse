@@ -527,7 +527,7 @@ export interface ProtoField {
   comment?: string;
 }
 
-export type UserRole = 'admin' | 'read_only';
+export type UserRole = 'admin' | 'read_write' | 'read_only';
 export interface User {
   id: string;
   email: string;

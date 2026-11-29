@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { isAdmin } from '#lib/stores/auth.svelte.ts';
+  import { canWrite, isAdmin } from '#lib/stores/auth.svelte.ts';
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
   import { untrack } from 'svelte';
@@ -309,7 +309,7 @@
           {monitor.type === 'http' ? 'HTTP(S)' : monitor.type.toUpperCase()}
         </span>
       </div>
-      {#if isAdmin()}
+      {#if canWrite()}
       <div class="flex items-center gap-2">
         <button
           type="button"

@@ -329,19 +329,64 @@ func authorizeRequest() gin.HandlerFunc {
 			return
 		}
 		// AWS keys are managed only from an admin browser session, never with API tokens.
-		if strings.HasPrefix(path, "/api/v1/aws-credentials") && c.GetString("auth_type") != "jwt" {
+		if isAWSCredentialsPath(path) && c.GetString("auth_type") != "jwt" {
 			forbidden(c, "FORBIDDEN", "AWS credentials can only be managed from an admin session")
 			return
 		}
-		adminOnly := c.Request.Method != http.MethodGet && c.Request.Method != http.MethodHead
-		adminOnly = adminOnly || strings.HasPrefix(path, "/api/v1/users") || strings.HasPrefix(path, "/api/v1/tokens") || strings.HasPrefix(path, "/api/v1/notifications") || strings.HasPrefix(path, "/api/v1/aws-credentials") || strings.Contains(path, "/credentials")
-		if adminOnly && c.GetString("role") != "admin" {
-			forbidden(c, "FORBIDDEN", "administrator access required")
+		if !allowed(c.GetString("role"), c.Request.Method, path, c.GetString("auth_type")) {
+			forbidden(c, "FORBIDDEN", "insufficient permissions for this action")
 			return
 		}
 		c.Next()
 	}
 }
+
+// Roles stored in users.role.
+const (
+	roleAdmin     = "admin"
+	roleReadWrite = "read_write"
+	roleReadOnly  = "read_only"
+)
+
+// allowed is the single authorization policy for protected routes.
+//   - Own API tokens (/tokens): every known role; creating one needs a session
+//     (JWT) so a leaked API token cannot mint more tokens.
+//   - Admin resources (users, notification channels/SMTP, credentials): admin only.
+//   - Everything else: reads for every known role, writes for admin and read_write.
+func allowed(role, method, path, authType string) bool {
+	switch role {
+	case roleAdmin, roleReadWrite, roleReadOnly:
+	default:
+		return false
+	}
+	isRead := method == http.MethodGet || method == http.MethodHead
+
+	if path == "/api/v1/tokens" || strings.HasPrefix(path, "/api/v1/tokens/") {
+		if method == http.MethodPost {
+			return authType == "jwt"
+		}
+		return true
+	}
+	if strings.HasPrefix(path, "/api/v1/users") ||
+		strings.HasPrefix(path, "/api/v1/notifications") ||
+		isAWSCredentialsPath(path) ||
+		strings.Contains(path, "/credentials") {
+		return role == roleAdmin
+	}
+	if isRead {
+		return true
+	}
+	return role == roleAdmin || role == roleReadWrite
+}
+
+// isAWSCredentialsPath reports whether path is the AWS key store or one of its
+// sub-resources. It matches whole path segments so "/api/v1/aws-credentialsX"
+// is not treated as part of it.
+func isAWSCredentialsPath(path string) bool {
+	const prefix = "/api/v1/aws-credentials"
+	return path == prefix || strings.HasPrefix(path, prefix+"/")
+}
+
 func forbidden(c *gin.Context, code, message string) {
 	c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": gin.H{"code": code, "message": message}})
 }
