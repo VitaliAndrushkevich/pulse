@@ -18,6 +18,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/VitaliAndrushkevich/pulse/internal/awscreds/awsfake"
 	"github.com/VitaliAndrushkevich/pulse/internal/crypto"
 	"github.com/VitaliAndrushkevich/pulse/internal/notification"
 	"github.com/VitaliAndrushkevich/pulse/internal/notification/native"
@@ -166,7 +167,7 @@ func rotationTestDatabase(t *testing.T) (*pgx.Conn, string) {
 
 func rotationSeedFixtures(t *testing.T, conn *pgx.Conn, key []byte) map[string]string {
 	t.Helper()
-	want := map[string]string{"legacy": "fixture-legacy-secret", "credential": "fixture-monitor-token", "smtp": "fixture-smtp-password", "webhook": "Bearer fixture-webhook", "slack": "https://hooks.slack.com/services/T/B/fixture-secret", "telegram": "123:fixture-token", "matrix": "fixture-matrix-token", "aws_key_id": "AKIA" + "FIXTUREKEY123456", "aws_secret": "fixtureAwsSecretAccessKey0123456789ABCD"}
+	want := map[string]string{"legacy": "fixture-legacy-secret", "credential": "fixture-monitor-token", "smtp": "fixture-smtp-password", "webhook": "Bearer fixture-webhook", "slack": "https://hooks.slack.com/services/T/B/fixture-secret", "telegram": "123:fixture-token", "matrix": "fixture-matrix-token", "aws_key_id": awsfake.KeyID("AKIA", "3456"), "aws_secret": awsfake.Secret("Fixture")}
 	encrypt := func(kind string) []byte {
 		value, err := crypto.Encrypt(key, []byte(want[kind]))
 		if err != nil {

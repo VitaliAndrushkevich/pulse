@@ -341,7 +341,7 @@ Stored IAM user access keys for AWS integrations. All routes require an administ
 Create (`POST /api/v1/aws-credentials`):
 
 ```json
-{ "name": "prod-readonly", "access_key_id": "AKIAXXXXXXXXXXXXXXXX", "secret_access_key": "<40 chars>" }
+{ "name": "prod-readonly", "access_key_id": "AKIA<16 chars>", "secret_access_key": "<40 chars>" }
 ```
 
 Response `201` (same shape for `GET`, `PUT`; `GET` list wraps it in `{data,total,page,limit,total_pages}`):

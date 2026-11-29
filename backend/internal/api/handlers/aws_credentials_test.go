@@ -19,12 +19,13 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
+	"github.com/VitaliAndrushkevich/pulse/internal/awscreds/awsfake"
 	db "github.com/VitaliAndrushkevich/pulse/internal/store/postgres"
 )
 
-const (
-	awsTestKeyID  = "AKIA" + "ABCDEFGHIJKLMNOP"
-	awsTestSecret = "abcdefghijklmnopqrst" + "uvwxyzABCDEFGHIJKLMN"
+var (
+	awsTestKeyID  = awsfake.KeyID("AKIA", "MNOP")
+	awsTestSecret = awsfake.Secret("Test")
 )
 
 type fakeAWSStore struct {
@@ -174,7 +175,7 @@ func TestAWSCredentialValidation(t *testing.T) {
 		"redacted name":   createBody("[REDACTED]"),
 		"missing key":     `{"name":"a","secret_access_key":"` + awsTestSecret + `"}`,
 		"missing secret":  `{"name":"a","access_key_id":"` + awsTestKeyID + `"}`,
-		"asia key":        `{"name":"a","access_key_id":"ASIAABCDEFGHIJKLMNOP","secret_access_key":"` + awsTestSecret + `"}`,
+		"asia key":        `{"name":"a","access_key_id":"` + awsfake.KeyID("ASIA", "0001") + `","secret_access_key":"` + awsTestSecret + `"}`,
 		"bad key":         `{"name":"a","access_key_id":"AKIAshort","secret_access_key":"` + awsTestSecret + `"}`,
 		"bad secret":      `{"name":"a","access_key_id":"` + awsTestKeyID + `","secret_access_key":"short"}`,
 		"redacted secret": `{"name":"a","access_key_id":"` + awsTestKeyID + `","secret_access_key":"[REDACTED]"}`,
@@ -190,7 +191,7 @@ func TestAWSCredentialValidation(t *testing.T) {
 			t.Errorf("%s: echoed secret", name)
 		}
 	}
-	w := awsDo(r, "POST", "/api/v1/aws-credentials", `{"name":"a","access_key_id":"ASIAABCDEFGHIJKLMNOP","secret_access_key":"`+awsTestSecret+`"}`)
+	w := awsDo(r, "POST", "/api/v1/aws-credentials", `{"name":"a","access_key_id":"`+awsfake.KeyID("ASIA", "0001")+`","secret_access_key":"`+awsTestSecret+`"}`)
 	if !strings.Contains(w.Body.String(), "temporary (ASIA)") {
 		t.Fatalf("ASIA message unclear: %s", w.Body)
 	}
@@ -244,7 +245,7 @@ func TestAWSCredentialUpdateSemantics(t *testing.T) {
 		t.Fatalf("got %d", w.Code)
 	}
 	// Full pair replaces ciphertext and hint.
-	newKey := "AKIA" + "ZZZZZZZZZZZZ1234"
+	newKey := awsfake.KeyID("AKIA", "1234")
 	if w := awsDo(r, "PUT", path, `{"name":"x","access_key_id":"`+newKey+`","secret_access_key":"`+awsTestSecret+`"}`); w.Code != 200 || !strings.Contains(w.Body.String(), "AKIA...1234") {
 		t.Fatalf("got %d %s", w.Code, w.Body)
 	}

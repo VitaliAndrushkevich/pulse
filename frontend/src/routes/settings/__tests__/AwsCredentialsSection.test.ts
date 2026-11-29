@@ -25,8 +25,15 @@ vi.mock('#lib/api.ts', async () => {
   };
 });
 
-const KEY = 'AKIA' + 'ABCDEFGHIJKLMNOP';
-const SECRET = 'abcdefghijklmnopqrst' + 'uvwxyzABCDEFGHIJKLMN';
+// Fake AWS key fixtures are built at runtime so no key-shaped literal sits in
+// the source tree. Secret scanners stay quiet without excluding test paths,
+// so a real key committed to a test would still be caught.
+const fakeKeyId = (prefix: string, suffix: string): string =>
+  prefix + 'TESTONLY' + '0'.repeat(20 - prefix.length - 8 - suffix.length) + suffix;
+const fakeSecret = (seed: string): string => ('fake' + seed + '/').repeat(40).slice(0, 40);
+
+const KEY = fakeKeyId('AKIA', 'MNOP');
+const SECRET = fakeSecret('Test');
 const cred = { id: 'c1', name: 'prod', access_key_id_hint: 'AKIA...MNOP', secret_configured: true, created_at: '2026-01-02T00:00:00Z', updated_at: '2026-01-02T00:00:00Z' };
 
 beforeEach(() => {
@@ -182,7 +189,7 @@ describe('AwsCredentialsSection', () => {
     render(AwsCredentialsSection);
     await openCreate();
     await fireEvent.input(screen.getByLabelText('awsCredentials.name'), { target: { value: 'tmp' } });
-    await fireEvent.input(screen.getByLabelText('awsCredentials.keyId'), { target: { value: 'ASIAABCDEFGHIJKLMNOP' } });
+    await fireEvent.input(screen.getByLabelText('awsCredentials.keyId'), { target: { value: fakeKeyId('ASIA', '0001') } });
     await fireEvent.input(screen.getByLabelText('awsCredentials.secret'), { target: { value: SECRET } });
     await fireEvent.click(screen.getByRole('button', { name: 'awsCredentials.create' }));
     expect(await screen.findByText('awsCredentials.validation.keyIdTemporary')).toBeTruthy();

@@ -5,18 +5,19 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/VitaliAndrushkevich/pulse/internal/awscreds/awsfake"
 	"github.com/VitaliAndrushkevich/pulse/internal/crypto"
 )
 
 func TestRotateAWSCredential(t *testing.T) {
 	oldKey, newKey := bytes.Repeat([]byte{1}, 32), bytes.Repeat([]byte{2}, 32)
-	id, _ := crypto.Encrypt(oldKey, []byte("AKIA"+"ABCDEFGHIJKLMNOP"))
+	id, _ := crypto.Encrypt(oldKey, []byte(awsfake.KeyID("AKIA", "MNOP")))
 	sec, _ := crypto.Encrypt(oldKey, []byte("secret-value"))
 	nid, nsec, err := RotateAWSCredential(id, sec, oldKey, newKey)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if p, err := crypto.Decrypt(newKey, nid); err != nil || string(p) != "AKIA"+"ABCDEFGHIJKLMNOP" {
+	if p, err := crypto.Decrypt(newKey, nid); err != nil || string(p) != awsfake.KeyID("AKIA", "MNOP") {
 		t.Fatal("key id not rotated")
 	}
 	if p, err := crypto.Decrypt(newKey, nsec); err != nil || string(p) != "secret-value" {

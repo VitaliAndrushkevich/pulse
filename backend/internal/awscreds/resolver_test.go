@@ -8,11 +8,13 @@ import (
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/google/uuid"
+
+	"github.com/VitaliAndrushkevich/pulse/internal/awscreds/awsfake"
 )
 
-const (
-	testKeyID  = "AKIA" + "ABCDEFGHIJKLMNOP"
-	testSecret = "abcdefghijklmnopqrst" + "uvwxyzABCDEFGHIJKLMN"
+var (
+	testKeyID  = awsfake.KeyID("AKIA", "MNOP")
+	testSecret = awsfake.Secret("Test")
 )
 
 func fixedDecrypter(ct []byte) ([]byte, error) {
