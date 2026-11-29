@@ -286,6 +286,10 @@ Ping on job success from a scheduled pipeline (e.g. a nightly GitHub Actions wor
 
 Replace `<TOKEN>` with the ping token shown when you create the heartbeat. The heartbeat detail page renders these same snippets pre-filled with the real ping URL and a copy-to-clipboard control.
 
+### AWS Lambda and EventBridge
+
+Ping from a Lambda handler, a scheduled Lambda, or straight from EventBridge API destinations (for example AWS Batch or Step Functions results) with no AWS credentials in Pulse. See [docs/AWS-HEARTBEATS.md](docs/AWS-HEARTBEATS.md).
+
 ### What a green heartbeat does — and doesn't — prove
 
 A success ping proves the command *ran* and exited successfully. It does **not** prove its output is valid or restorable — a backup command can succeed while producing an unusable archive. Verify restore separately.

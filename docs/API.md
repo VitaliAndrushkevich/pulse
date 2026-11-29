@@ -198,10 +198,13 @@ curl http://localhost:8080/ping/<ping_token>/fail
 
 An unknown, malformed, or rotated token returns a minimal `404`.
 
+For AWS Lambda, EventBridge Scheduler and EventBridge API destinations, see
+[AWS-HEARTBEATS.md](AWS-HEARTBEATS.md).
+
 > **Note:** Heartbeat notification bindings (`heartbeat_missed`, `heartbeat_recovered`
-> triggers) can be created and stored, but end-to-end alert **delivery** for heartbeats is
-> not yet wired. State changes are persisted, broadcast over WebSocket, and reflected in
-> Prometheus metrics; alerts do not fire on missed runs yet.
+> triggers) are delivered through the regular notification dispatcher: the missed-run
+> sweep and ping/fail ingestion both hand state changes to it. State changes are also
+> persisted, broadcast over WebSocket, and reflected in Prometheus metrics.
 
 | Method | Path | Description |
 |--------|------|-------------|
