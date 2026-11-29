@@ -10,6 +10,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/prometheus/client_golang/prometheus"
@@ -43,6 +44,8 @@ func main() {
 	log.Printf("Pulse %s starting", version.Version)
 
 	cfg := config.LoadApp()
+	// Must run before any gin engine is created or routes are registered.
+	gin.SetMode(api.GinMode(cfg.DevMode))
 
 	if cfg.ResetAdmin {
 		log.Printf("WARNING: Admin reset mode is active. Remove PULSE_RESET_ADMIN after completing setup.")

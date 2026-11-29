@@ -120,7 +120,7 @@ On first launch you'll be guided through initial setup to create your admin acco
 | Variable | Description | Default |
 |----------|-------------|---------|
 | `PULSE_PORT` | HTTP port the server listens on | `8080` |
-| `PULSE_DEV` | Enable dev mode (Swagger UI, debug logging) | `false` |
+| `PULSE_DEV` | Enable dev mode (Swagger UI, gin debug mode). Without it gin always runs in release mode; `GIN_MODE` is ignored | `false` |
 | `PULSE_SCHEDULER_WORKERS` | Number of concurrent check workers | `200` |
 | `PULSE_HEARTBEAT_WORKERS` | Number of concurrent heartbeat missed-run sweep workers | `50` |
 | `PULSE_DISCOVERY_WORKERS` | Concurrent ALB/NLB discovery scans (1-32; other values fall back to the default) | `4` |
