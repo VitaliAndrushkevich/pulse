@@ -9,6 +9,7 @@
     SlackChannelConfig,
     TelegramChannelConfig,
     MatrixChannelConfig,
+    SnsChannelConfig,
     EmailChannelConfig,
     WebhookChannelConfig,
     TemplateVariableGroup,
@@ -22,6 +23,7 @@
     type UpdateNotificationChannelRequest,
   } from '#lib/api.ts';
   import { t } from '#lib/i18n/index.ts';
+  import { awsCredentialStore } from '#lib/stores/awsCredentials.svelte.ts';
 
   // ---------------------------------------------------------------------------
   // Props
@@ -89,6 +91,13 @@
   let matrixHomeserverUrl = $state(matrixSeed?.homeserver_url ?? '');
   let matrixRoomId = $state(matrixSeed?.room_id ?? '');
   let matrixAccessToken = $state('');
+
+  // SNS: no secrets here, only a reference to an existing AWS credential.
+  const snsSeed = seed?.type === 'sns' ? seed.config as SnsChannelConfig : undefined;
+  let snsTopicArn = $state(snsSeed?.topic_arn ?? '');
+  let snsCredentialId = $state(snsSeed?.aws_credential_id ?? '');
+  let snsMessageGroupId = $state(snsSeed?.message_group_id ?? '');
+  let snsCredentialsRequested = $state(false);
 
   // Template variables reference
   let templateVariables = $state<TemplateVariableGroup[]>([]);
@@ -170,10 +179,33 @@
     return null;
   });
 
+  const SNS_ARN_PATTERN = /^arn:aws(-cn|-us-gov)?:sns:[a-z]{2}(-[a-z]+)+-\d:\d{12}:[A-Za-z0-9_-]{1,256}(\.fifo)?$/;
+  const SNS_GROUP_PATTERN = /^[A-Za-z0-9!-~]{1,128}$/;
+  let snsIsFifo = $derived(snsTopicArn.trim().endsWith('.fifo'));
+  let snsError = $derived.by(() => {
+    if (channelType !== 'sns') return null;
+    if (!SNS_ARN_PATTERN.test(snsTopicArn.trim())) return t('notifications.validation.snsTopicArnInvalid');
+    if (!snsCredentialId) return t('notifications.validation.snsCredentialRequired');
+    if (snsIsFifo && snsMessageGroupId.trim() && !SNS_GROUP_PATTERN.test(snsMessageGroupId.trim())) return t('notifications.validation.snsMessageGroupInvalid');
+    return null;
+  });
+  let snsCredentialUnavailable = $derived(
+    channelType === 'sns' && snsCredentialsRequested && !awsCredentialStore.loading &&
+    (awsCredentialStore.error || awsCredentialStore.credentials.length === 0)
+  );
+  let snsCredentialKnown = $derived(awsCredentialStore.credentials.some(c => c.id === snsCredentialId));
+
+  $effect(() => {
+    if (channelType === 'sns' && !snsCredentialsRequested) {
+      snsCredentialsRequested = true;
+      void awsCredentialStore.fetchCredentials();
+    }
+  });
+
   let isFormValid = $derived(
     !nameError &&
     (channelType === 'email' ? !recipientsError : true) &&
-    (channelType === 'webhook' ? !urlError && !methodError && !bodyTemplateError && !headersError && webhookHeaders.every(h => !getHeaderError(h)) : true) && !nativeError
+    (channelType === 'webhook' ? !urlError && !methodError && !bodyTemplateError && !headersError && webhookHeaders.every(h => !getHeaderError(h)) : true) && !nativeError && !snsError
   );
 
   // ---------------------------------------------------------------------------
@@ -284,6 +316,7 @@
       };
       case 'slack': return { ...(slackWebhookUrl ? { webhook_url: slackWebhookUrl.trim() } : {}) };
       case 'telegram': return { chat_id: telegramChatId.trim(), ...(telegramBotToken ? { bot_token: telegramBotToken.trim() } : {}), ...(telegramThreadId !== undefined ? { message_thread_id: telegramThreadId } : {}) };
+      case 'sns': return { topic_arn: snsTopicArn.trim(), aws_credential_id: snsCredentialId, ...(snsIsFifo && snsMessageGroupId.trim() ? { message_group_id: snsMessageGroupId.trim() } : {}) };
       case 'matrix': return { homeserver_url: matrixHomeserverUrl.trim(), room_id: matrixRoomId.trim(), ...(matrixAccessToken ? { access_token: matrixAccessToken } : {}) };
     }
   }
@@ -399,6 +432,7 @@
       <option value="slack">{t('notifications.channels.types.slack')}</option>
       <option value="matrix">{t('notifications.channels.types.matrix')}</option>
       <option value="telegram">{t('notifications.channels.types.telegram')}</option>
+      <option value="sns">{t('notifications.channels.types.sns')}</option>
     </SelectField>
   </div>
 
@@ -497,6 +531,43 @@
         {#if matrixSeed?.access_token_configured}<p class="mt-1 text-xs text-secondary">{t('notifications.form.savedSecret')}</p>{/if}
       </div>
       {#if nativeError}<p class="text-xs text-[var(--color-error)]">{nativeError}</p>{/if}
+    </fieldset>
+  {/if}
+
+  {#if channelType === 'sns'}
+    <fieldset class="space-y-4" data-testid="sns-config">
+      <legend class="text-sm font-medium text-primary">{t('notifications.channels.types.sns')}</legend>
+      <p class="text-xs text-secondary">{t('notifications.form.sns.help')}</p>
+      <div>
+        <label for="sns-topic-arn" class="block text-sm font-medium text-primary">{t('notifications.form.sns.topicArn')}</label>
+        <input id="sns-topic-arn" dir="ltr" type="text" bind:value={snsTopicArn} maxlength={400} placeholder="arn:aws:sns:us-east-1:123456789012:alerts" class="mt-1 min-h-10 block w-full rounded-md border border-[var(--color-border)] bg-surface px-3 py-2 text-sm text-primary" data-testid="input-sns-topic-arn" />
+      </div>
+      <div>
+        <label for="sns-credential" class="block text-sm font-medium text-primary">{t('notifications.form.sns.credential')}</label>
+        <SelectField id="sns-credential" bind:value={snsCredentialId} class="mt-1 w-full" data-testid="input-sns-credential">
+          <option value="">{t('notifications.form.sns.credentialPlaceholder')}</option>
+          {#if snsCredentialId && !snsCredentialKnown}
+            <option value={snsCredentialId}>{snsSeed?.aws_credential_name || t('notifications.form.sns.credentialUnavailable')}</option>
+          {/if}
+          {#each awsCredentialStore.credentials as credential (credential.id)}
+            <option value={credential.id}>{credential.name}</option>
+          {/each}
+        </SelectField>
+        {#if snsCredentialUnavailable}
+          <p class="mt-1 text-xs text-secondary" data-testid="sns-credential-hint">
+            {t('notifications.form.sns.credentialHint')}
+            <a href="/settings#aws-credentials" class="font-medium text-[var(--color-brand-primary)] hover:underline">{t('notifications.form.sns.credentialHintLink')}</a>
+          </p>
+        {/if}
+      </div>
+      {#if snsIsFifo}
+        <div>
+          <label for="sns-message-group-id" class="block text-sm font-medium text-primary">{t('notifications.form.sns.messageGroupId')}</label>
+          <input id="sns-message-group-id" dir="ltr" type="text" bind:value={snsMessageGroupId} maxlength={128} placeholder="pulse" class="mt-1 min-h-10 block w-full rounded-md border border-[var(--color-border)] bg-surface px-3 py-2 text-sm text-primary" data-testid="input-sns-message-group-id" />
+          <p class="mt-1 text-xs text-secondary">{t('notifications.form.sns.messageGroupIdHelp')}</p>
+        </div>
+      {/if}
+      {#if snsError}<p class="text-xs text-[var(--color-error)]" data-testid="error-sns">{snsError}</p>{/if}
     </fieldset>
   {/if}
 

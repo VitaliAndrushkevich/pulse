@@ -742,7 +742,8 @@
         "webhook": "Webhook",
         "slack": "Slack",
         "matrix": "Matrix",
-        "telegram": "Telegram"
+        "telegram": "Telegram",
+        "sns": "SNS"
       },
       "deleteConfirm": {
         "title": "チャンネルを削除",
@@ -796,6 +797,17 @@
         "chatId": "チャットID",
         "threadId": "トピックID（任意）",
         "help": "BotFatherでボットを作成してチャットに追加し、チャットIDを入力してください。フォーラムのトピックに送信する場合は、必要に応じてトピックIDを入力してください。"
+      },
+      "sns": {
+        "help": "アラートを Amazon SNS トピックに公開します。既存の AWS 認証情報を選択してください。キーがチャンネルに保存されることはありません。トピックに対する sns:Publish 権限が必要です。",
+        "topicArn": "トピック ARN",
+        "credential": "AWS 認証情報",
+        "credentialPlaceholder": "認証情報を選択",
+        "credentialHint": "利用可能な AWS 認証情報がありません。管理者が次の場所で追加できます:",
+        "credentialHintLink": "設定",
+        "credentialUnavailable": "利用できない認証情報",
+        "messageGroupId": "メッセージグループ ID (任意)",
+        "messageGroupIdHelp": "FIFO トピックで使用されます。デフォルトは \"pulse\" です。"
       }
     },
     "triggers": {
@@ -969,7 +981,10 @@
       "secretPlaceholder": "伏せ字のプレースホルダーではなく、実際の値を入力してください。",
       "slackWebhookRequired": "Slackの受信Webhook URLをHTTPSで入力してください。",
       "telegramRequired": "ボットトークンとチャットIDを入力してください。トピックIDは正の整数である必要があります。",
-      "matrixRequired": "有効なホームサーバーURL、!で始まるルームID、アクセストークンを入力してください。"
+      "matrixRequired": "有効なホームサーバーURL、!で始まるルームID、アクセストークンを入力してください。",
+      "snsTopicArnInvalid": "有効な SNS トピック ARN を入力してください (例: arn:aws:sns:us-east-1:123456789012:alerts)。",
+      "snsCredentialRequired": "AWS 認証情報を選択してください。",
+      "snsMessageGroupInvalid": "メッセージグループ ID は、空白を含まない 1～128 文字の印字可能な ASCII 文字で指定してください。"
     }
   },
   "shell": {

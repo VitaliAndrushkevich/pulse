@@ -36,7 +36,7 @@
     <SmtpSettingsSection />
   </CollapsibleSection>
 
-  <CollapsibleSection title={t('awsCredentials.title')} description={t('awsCredentials.description')}>
+  <CollapsibleSection id="aws-credentials" title={t('awsCredentials.title')} description={t('awsCredentials.description')}>
     <AwsCredentialsSection />
   </CollapsibleSection>
 

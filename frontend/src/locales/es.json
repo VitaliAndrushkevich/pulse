@@ -742,7 +742,8 @@
         "webhook": "Webhook",
         "slack": "Slack",
         "matrix": "Matrix",
-        "telegram": "Telegram"
+        "telegram": "Telegram",
+        "sns": "SNS"
       },
       "deleteConfirm": {
         "title": "Eliminar canal",
@@ -796,6 +797,17 @@
         "chatId": "ID del chat",
         "threadId": "ID del tema (opcional)",
         "help": "Cree un bot con BotFather, añádalo a su chat e introduzca el ID del chat. Para los temas de un foro, también puede introducir un ID de tema."
+      },
+      "sns": {
+        "help": "Publica alertas en un tema de Amazon SNS. Elige una credencial de AWS existente; las claves nunca se guardan en el canal. Requiere sns:Publish en el tema.",
+        "topicArn": "ARN del tema",
+        "credential": "Credencial de AWS",
+        "credentialPlaceholder": "Selecciona una credencial",
+        "credentialHint": "No hay credenciales de AWS disponibles. Un administrador puede añadir una en",
+        "credentialHintLink": "Ajustes",
+        "credentialUnavailable": "Credencial no disponible",
+        "messageGroupId": "ID del grupo de mensajes (opcional)",
+        "messageGroupIdHelp": "Se usa en temas FIFO. Por defecto es \"pulse\"."
       }
     },
     "triggers": {
@@ -969,7 +981,10 @@
       "secretPlaceholder": "Introduzca un valor real en lugar del texto de ocultación.",
       "slackWebhookRequired": "Introduzca una URL HTTPS de webhook entrante de Slack.",
       "telegramRequired": "Introduzca un token de bot y un ID de chat. El ID del tema debe ser un número entero positivo.",
-      "matrixRequired": "Introduzca una URL de servidor de Matrix válida, un ID de sala que empiece por ! y un token de acceso."
+      "matrixRequired": "Introduzca una URL de servidor de Matrix válida, un ID de sala que empiece por ! y un token de acceso.",
+      "snsTopicArnInvalid": "Introduce un ARN de tema SNS válido, por ejemplo arn:aws:sns:us-east-1:123456789012:alerts.",
+      "snsCredentialRequired": "Selecciona una credencial de AWS.",
+      "snsMessageGroupInvalid": "El ID del grupo de mensajes debe tener de 1 a 128 caracteres ASCII imprimibles sin espacios."
     }
   },
   "shell": {

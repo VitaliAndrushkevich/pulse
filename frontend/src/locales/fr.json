@@ -742,7 +742,8 @@
         "webhook": "Webhook",
         "slack": "Slack",
         "matrix": "Matrix",
-        "telegram": "Telegram"
+        "telegram": "Telegram",
+        "sns": "SNS"
       },
       "deleteConfirm": {
         "title": "Supprimer le canal",
@@ -796,6 +797,17 @@
         "chatId": "Identifiant de la discussion",
         "threadId": "Identifiant du sujet (facultatif)",
         "help": "Créez un bot avec BotFather, ajoutez-le à votre discussion et saisissez son identifiant de discussion. Pour les sujets de forum, vous pouvez également saisir un identifiant de sujet."
+      },
+      "sns": {
+        "help": "Publiez les alertes dans une rubrique Amazon SNS. Choisissez des identifiants AWS existants ; les clés ne sont jamais stockées dans le canal. Nécessite sns:Publish sur la rubrique.",
+        "topicArn": "ARN de la rubrique",
+        "credential": "Identifiants AWS",
+        "credentialPlaceholder": "Sélectionnez des identifiants",
+        "credentialHint": "Aucun identifiant AWS disponible. Un administrateur peut en ajouter dans",
+        "credentialHintLink": "Paramètres",
+        "credentialUnavailable": "Identifiant indisponible",
+        "messageGroupId": "ID de groupe de messages (facultatif)",
+        "messageGroupIdHelp": "Utilisé pour les rubriques FIFO. Valeur par défaut : \"pulse\"."
       }
     },
     "triggers": {
@@ -969,7 +981,10 @@
       "secretPlaceholder": "Saisissez une valeur réelle à la place du texte de masquage.",
       "slackWebhookRequired": "Saisissez une URL HTTPS de webhook entrant Slack.",
       "telegramRequired": "Saisissez un jeton de bot et un identifiant de discussion. L’identifiant du sujet doit être un entier strictement positif.",
-      "matrixRequired": "Saisissez une URL de serveur Matrix valide, un identifiant de salon commençant par ! et un jeton d’accès."
+      "matrixRequired": "Saisissez une URL de serveur Matrix valide, un identifiant de salon commençant par ! et un jeton d’accès.",
+      "snsTopicArnInvalid": "Saisissez un ARN de rubrique SNS valide, par exemple arn:aws:sns:us-east-1:123456789012:alerts.",
+      "snsCredentialRequired": "Sélectionnez des identifiants AWS.",
+      "snsMessageGroupInvalid": "L'ID de groupe de messages doit comporter de 1 à 128 caractères ASCII imprimables, sans espaces."
     }
   },
   "shell": {

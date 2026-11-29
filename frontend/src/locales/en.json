@@ -656,7 +656,8 @@
         "webhook": "Webhook",
         "slack": "Slack",
         "matrix": "Matrix",
-        "telegram": "Telegram"
+        "telegram": "Telegram",
+        "sns": "SNS"
       },
       "deleteConfirm": {
         "title": "Delete Channel",
@@ -710,6 +711,17 @@
         "chatId": "Chat ID",
         "threadId": "Topic ID (optional)",
         "help": "Create a bot with BotFather, add it to your chat, and enter the chat ID. For forum topics, optionally enter a topic ID."
+      },
+      "sns": {
+        "help": "Publish alerts to an Amazon SNS topic. Choose an existing AWS credential; keys are never stored in the channel. Needs sns:Publish on the topic.",
+        "topicArn": "Topic ARN",
+        "credential": "AWS credential",
+        "credentialPlaceholder": "Select a credential",
+        "credentialHint": "No AWS credentials available. An administrator can add one in",
+        "credentialHintLink": "Settings",
+        "credentialUnavailable": "Unavailable credential",
+        "messageGroupId": "Message group ID (optional)",
+        "messageGroupIdHelp": "Used for FIFO topics. Defaults to \"pulse\"."
       }
     },
     "triggers": {
@@ -883,7 +895,10 @@
       "secretPlaceholder": "Enter an actual value instead of a redaction placeholder.",
       "slackWebhookRequired": "Enter an HTTPS Slack incoming webhook URL.",
       "telegramRequired": "Enter a bot token and chat ID. Topic ID must be a positive whole number.",
-      "matrixRequired": "Enter a valid homeserver URL, room ID beginning with !, and access token."
+      "matrixRequired": "Enter a valid homeserver URL, room ID beginning with !, and access token.",
+      "snsTopicArnInvalid": "Enter a valid SNS topic ARN, for example arn:aws:sns:us-east-1:123456789012:alerts.",
+      "snsCredentialRequired": "Select an AWS credential.",
+      "snsMessageGroupInvalid": "Message group ID must be 1-128 printable ASCII characters without spaces."
     }
   },
   "heartbeats": {

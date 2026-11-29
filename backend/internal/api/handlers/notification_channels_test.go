@@ -17,6 +17,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/VitaliAndrushkevich/pulse/internal/crypto"
 	"github.com/VitaliAndrushkevich/pulse/internal/notification"
@@ -27,6 +28,10 @@ type channelFakeDB struct {
 	mu       sync.Mutex
 	channels map[uuid.UUID]db.NotificationChannel
 	writes   int
+	// creds maps stored aws_credentials ids to their names.
+	creds map[uuid.UUID]string
+	// writeErr, when set, is returned by Create/Update (e.g. an FK violation).
+	writeErr error
 }
 
 func TestNotificationChannelRetainsLegacyEmptyHeader(t *testing.T) {
@@ -62,8 +67,17 @@ func (f *channelFakeDB) QueryRow(_ context.Context, query string, args ...interf
 	defer f.mu.Unlock()
 	var ch db.NotificationChannel
 	switch {
+	case strings.Contains(query, "name: GetAWSCredential "):
+		name, ok := f.creds[args[0].(uuid.UUID)]
+		if !ok {
+			return channelFakeRow{err: pgx.ErrNoRows}
+		}
+		return awsCredFakeRow{id: args[0].(uuid.UUID), name: name}
 	case strings.Contains(query, "name: CreateChannel "):
-		ch = db.NotificationChannel{ID: uuid.New(), Name: args[0].(string), ChannelType: args[1].(string), Config: append(json.RawMessage(nil), args[2].(json.RawMessage)...), CreatedAt: time.Now(), UpdatedAt: time.Now()}
+		if f.writeErr != nil {
+			return channelFakeRow{err: f.writeErr}
+		}
+		ch = db.NotificationChannel{ID: uuid.New(), Name: args[0].(string), ChannelType: args[1].(string), Config: append(json.RawMessage(nil), args[2].(json.RawMessage)...), AwsCredentialID: args[3].(pgtype.UUID), CreatedAt: time.Now(), UpdatedAt: time.Now()}
 		f.channels[ch.ID] = ch
 		f.writes++
 	case strings.Contains(query, "name: GetChannel "):
@@ -80,7 +94,11 @@ func (f *channelFakeDB) QueryRow(_ context.Context, query string, args ...interf
 		}
 		ch.Name = args[1].(string)
 		ch.ChannelType = args[2].(string)
+		if f.writeErr != nil {
+			return channelFakeRow{err: f.writeErr}
+		}
 		ch.Config = append(json.RawMessage(nil), args[3].(json.RawMessage)...)
+		ch.AwsCredentialID = args[4].(pgtype.UUID)
 		f.channels[ch.ID] = ch
 		f.writes++
 	default:
@@ -104,11 +122,23 @@ func (r channelFakeRow) Scan(dest ...interface{}) error {
 	*dest[3].(*json.RawMessage) = r.channel.Config
 	*dest[4].(*time.Time) = r.channel.CreatedAt
 	*dest[5].(*time.Time) = r.channel.UpdatedAt
+	*dest[6].(*pgtype.UUID) = r.channel.AwsCredentialID
+	return nil
+}
+
+type awsCredFakeRow struct {
+	id   uuid.UUID
+	name string
+}
+
+func (r awsCredFakeRow) Scan(dest ...interface{}) error {
+	*dest[0].(*uuid.UUID) = r.id
+	*dest[1].(*string) = r.name
 	return nil
 }
 func channelTestHandler(t *testing.T) (*NotificationChannelHandler, *channelFakeDB, *gin.Engine) {
 	t.Helper()
-	f := &channelFakeDB{channels: map[uuid.UUID]db.NotificationChannel{}}
+	f := &channelFakeDB{channels: map[uuid.UUID]db.NotificationChannel{}, creds: map[uuid.UUID]string{}}
 	h := NewNotificationChannelHandler(db.New(f), bytes.Repeat([]byte{1}, 32), "https://pulse.example")
 	router := gin.New()
 	h.Register(router.Group("/api/v1"))

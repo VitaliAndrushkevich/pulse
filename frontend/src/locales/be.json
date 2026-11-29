@@ -742,7 +742,8 @@
         "webhook": "Webhook",
         "slack": "Slack",
         "matrix": "Matrix",
-        "telegram": "Telegram"
+        "telegram": "Telegram",
+        "sns": "SNS"
       },
       "deleteConfirm": {
         "title": "Выдаліць канал",
@@ -796,6 +797,17 @@
         "chatId": "ID чата",
         "threadId": "ID тэмы (неабавязкова)",
         "help": "Стварыце бота праз BotFather, дадайце яго ў чат і ўвядзіце ID чата. Для тэм форуму можна таксама пазначыць ID тэмы."
+      },
+      "sns": {
+        "help": "Публікуйце абвесткі ў тэму Amazon SNS. Абярыце існуючыя ўліковыя даныя AWS; ключы ніколі не захоўваюцца ў канале. Патрэбны дазвол sns:Publish для тэмы.",
+        "topicArn": "ARN тэмы",
+        "credential": "Уліковыя даныя AWS",
+        "credentialPlaceholder": "Абярыце ўліковыя даныя",
+        "credentialHint": "Няма даступных уліковых даных AWS. Адміністратар можа дадаць іх у",
+        "credentialHintLink": "Наладах",
+        "credentialUnavailable": "Уліковыя даныя недаступныя",
+        "messageGroupId": "ID групы паведамленняў (неабавязкова)",
+        "messageGroupIdHelp": "Выкарыстоўваецца для тэм FIFO. Па змаўчанні \"pulse\"."
       }
     },
     "triggers": {
@@ -957,7 +969,10 @@
       "secretPlaceholder": "Увядзіце сапраўднае значэнне замест запаўняльніка схаванага сакрэту.",
       "slackWebhookRequired": "Увядзіце HTTPS-адрас уваходнага вэбхука Slack.",
       "telegramRequired": "Увядзіце токен бота і ID чата. ID тэмы павінен быць дадатным цэлым лікам.",
-      "matrixRequired": "Увядзіце карэктны URL хатняга сервера, ID пакоя, які пачынаецца з !, і токен доступу."
+      "matrixRequired": "Увядзіце карэктны URL хатняга сервера, ID пакоя, які пачынаецца з !, і токен доступу.",
+      "snsTopicArnInvalid": "Увядзіце сапраўдны ARN тэмы SNS, напрыклад arn:aws:sns:us-east-1:123456789012:alerts.",
+      "snsCredentialRequired": "Абярыце ўліковыя даныя AWS.",
+      "snsMessageGroupInvalid": "ID групы паведамленняў павінен змяшчаць ад 1 да 128 друкаваных ASCII-сімвалаў без прабелаў."
     },
     "deliveryLogs": {
       "title": "Гісторыя дастаўкі",

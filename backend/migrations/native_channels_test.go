@@ -59,3 +59,35 @@ func TestNativeChannelsMigrationRoundTrip(t *testing.T) {
 		t.Fatal("downgrade still accepts native channels")
 	}
 }
+
+// SNS migration: needs a disposable PostgreSQL with migrations 001-024 applied
+// semantics reproduced on a temp table, so no application table is touched.
+func TestSNSMigrationRoundTrip(t *testing.T) {
+	if os.Getenv("PULSE_RUN_DB_TESTS") != "1" {
+		t.Skip("set PULSE_RUN_DB_TESTS=1 with disposable PostgreSQL")
+	}
+	conn, err := pgx.Connect(t.Context(), os.Getenv("DATABASE_URL"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close(t.Context())
+	setup := []string{
+		`CREATE TEMP TABLE aws_credentials (id UUID PRIMARY KEY DEFAULT gen_random_uuid())`,
+		`CREATE TEMP TABLE notification_channels (channel_type VARCHAR(20) NOT NULL, CONSTRAINT notification_channels_channel_type_check CHECK (channel_type IN ('email','webhook','slack','matrix','telegram')))`,
+	}
+	for _, q := range setup {
+		if _, err := conn.Exec(t.Context(), q); err != nil {
+			t.Fatal(err)
+		}
+	}
+	up, _ := FS.ReadFile("025_sns_notification_channel.up.sql")
+	if _, err := conn.Exec(t.Context(), string(up)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := conn.Exec(t.Context(), `INSERT INTO notification_channels (channel_type) VALUES ('sns')`); err == nil {
+		t.Fatal("sns without credential accepted")
+	}
+	if _, err := conn.Exec(t.Context(), `INSERT INTO notification_channels (channel_type, aws_credential_id) VALUES ('slack', gen_random_uuid())`); err == nil {
+		t.Fatal("non-sns with credential accepted")
+	}
+}
