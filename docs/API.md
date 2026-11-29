@@ -53,6 +53,11 @@ Paths in this table are relative to `/api/v1`. Roles are `admin`, `read_write`, 
 
 Monitor settings are redacted to `{}` for read-only users only.
 
+A monitor that holds stored credentials can only be repointed by an admin:
+`PUT /monitors/{id}` from another role that changes `type` or `target` returns
+`403 CREDENTIALS_LOCKED`. Credentials are sent to the monitor's current target,
+so this stops a `read_write` user from redirecting a secret to their own server.
+
 Every role manages its own API tokens (`GET`, `POST`, `DELETE /tokens`). Creating
 a token requires a JWT session: a request authenticated by an API token gets
 `403 FORBIDDEN`. A token has no scopes of its own and uses its owner's current

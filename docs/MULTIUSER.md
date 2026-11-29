@@ -18,6 +18,7 @@ account status, and existing roles.
 | Receive monitoring status updates | Yes | Yes | Yes |
 | Create, edit, pause, resume, or delete monitoring resources | Yes | Yes | No |
 | Manage credentials, notification channels, and SMTP | Yes | No | No |
+| Change `type` or `target` of a monitor that has stored credentials | Yes | No (`CREDENTIALS_LOCKED`) | No |
 | Create, list, and revoke own API tokens (creation needs a session) | Yes | Yes | Yes |
 | Create users, assign roles, disable accounts, reset passwords | Yes | No | No |
 | Change own password and personal display preferences | Yes | Yes | Yes |
