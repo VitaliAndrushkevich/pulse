@@ -194,7 +194,7 @@ Source of truth: `backend/internal/config/config.go`, `backend/cmd/pulse/main.go
 | Variable | Default | Notes |
 |----------|---------|-------|
 | `PULSE_PORT` | `8080` | HTTP listen port |
-| `PULSE_DEV` | disabled | Exactly `true` enables Swagger UI (`/swagger`) and allows all WS origins |
+| `PULSE_DEV` | disabled | Exactly `true` enables Swagger UI (`/swagger`), allows all WS origins, and switches gin to debug mode (otherwise always release; `GIN_MODE` is ignored) |
 | `PULSE_SECRET_KEY` | **required** | AES-256-GCM key: base64 of exactly 32 bytes, else fatal |
 | `PULSE_JWT_SECRET` | **required** | HMAC secret for JWT signing |
 | `PULSE_JWT_EXPIRY` | `24h` | Go duration |
