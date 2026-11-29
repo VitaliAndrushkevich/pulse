@@ -18,6 +18,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/VitaliAndrushkevich/pulse/internal/awscreds/awsfake"
 	"github.com/VitaliAndrushkevich/pulse/internal/crypto"
 	"github.com/VitaliAndrushkevich/pulse/internal/notification"
 	"github.com/VitaliAndrushkevich/pulse/internal/notification/native"
@@ -166,7 +167,7 @@ func rotationTestDatabase(t *testing.T) (*pgx.Conn, string) {
 
 func rotationSeedFixtures(t *testing.T, conn *pgx.Conn, key []byte) map[string]string {
 	t.Helper()
-	want := map[string]string{"legacy": "fixture-legacy-secret", "credential": "fixture-monitor-token", "smtp": "fixture-smtp-password", "webhook": "Bearer fixture-webhook", "slack": "https://hooks.slack.com/services/T/B/fixture-secret", "telegram": "123:fixture-token", "matrix": "fixture-matrix-token"}
+	want := map[string]string{"legacy": "fixture-legacy-secret", "credential": "fixture-monitor-token", "smtp": "fixture-smtp-password", "webhook": "Bearer fixture-webhook", "slack": "https://hooks.slack.com/services/T/B/fixture-secret", "telegram": "123:fixture-token", "matrix": "fixture-matrix-token", "aws_key_id": awsfake.KeyID("AKIA", "3456"), "aws_secret": awsfake.Secret("Fixture")}
 	encrypt := func(kind string) []byte {
 		value, err := crypto.Encrypt(key, []byte(want[kind]))
 		if err != nil {
@@ -185,6 +186,9 @@ func rotationSeedFixtures(t *testing.T, conn *pgx.Conn, key []byte) map[string]s
 		t.Fatal(err)
 	}
 	if _, err := conn.Exec(t.Context(), `INSERT INTO smtp_settings (host,port,password_enc,from_address) VALUES ('localhost',2525,$1,'fixture@example.com')`, encrypt("smtp")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := conn.Exec(t.Context(), `INSERT INTO aws_credentials (name,access_key_id_enc,secret_access_key_enc,access_key_id_hint) VALUES ('fixture-aws',$1,$2,'AKIA...3456')`, encrypt("aws_key_id"), encrypt("aws_secret")); err != nil {
 		t.Fatal(err)
 	}
 	for _, kind := range []string{"webhook", "slack", "telegram", "matrix"} {
@@ -237,6 +241,11 @@ func rotationReadCiphertexts(t *testing.T, conn *pgx.Conn) map[string][]byte {
 	if err := rows.Err(); err != nil {
 		t.Fatal(err)
 	}
+	var awsKeyID, awsSecret []byte
+	if err := conn.QueryRow(t.Context(), `SELECT access_key_id_enc, secret_access_key_enc FROM aws_credentials`).Scan(&awsKeyID, &awsSecret); err != nil {
+		t.Fatal(err)
+	}
+	got["aws_key_id"], got["aws_secret"] = awsKeyID, awsSecret
 	var smtp []byte
 	if err := conn.QueryRow(t.Context(), `SELECT password_enc FROM smtp_settings`).Scan(&smtp); err != nil {
 		t.Fatal(err)

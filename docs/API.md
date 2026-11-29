@@ -233,6 +233,12 @@ An unknown, malformed, or rotated token returns a minimal `404`.
 | `GET` | `/api/v1/monitors/{id}/credentials` | List monitor credentials (values redacted) |
 | `PUT` | `/api/v1/monitors/{id}/credentials/{credentialId}` | Update credential |
 | `DELETE` | `/api/v1/monitors/{id}/credentials/{credentialId}` | Delete credential |
+| `GET` | `/api/v1/aws-credentials` | List AWS credentials (admin session only, masked) |
+| `POST` | `/api/v1/aws-credentials` | Store AWS IAM user access key |
+| `GET` | `/api/v1/aws-credentials/{id}` | Get AWS credential (masked) |
+| `PUT` | `/api/v1/aws-credentials/{id}` | Rename / replace key pair |
+| `DELETE` | `/api/v1/aws-credentials/{id}` | Delete (409 `CREDENTIAL_IN_USE` if referenced) |
+| `POST` | `/api/v1/aws-credentials/{id}/test` | Verify via `sts:GetCallerIdentity` |
 | `GET` | `/api/v1/incidents` | List incidents (paginated) |
 | `GET` | `/api/v1/monitors/{id}/incidents` | Per-monitor incidents |
 | `POST` | `/api/v1/secrets` | Create a secret |
@@ -327,3 +333,38 @@ scrape_configs:
 ```
 
 When either variable is empty, `/metrics` is served without authentication.
+
+## AWS Credentials
+
+Stored IAM user access keys for AWS integrations. All routes require an administrator **session** (JWT), **including `GET`**; requests authenticated with an API token are rejected with `403 FORBIDDEN`. Keys are encrypted at rest (AES-256-GCM, `PULSE_SECRET_KEY`); the access key id and secret are never returned or logged. Request bodies are limited to 4 KiB.
+
+Create (`POST /api/v1/aws-credentials`):
+
+```json
+{ "name": "prod-readonly", "access_key_id": "AKIA<16 chars>", "secret_access_key": "<40 chars>" }
+```
+
+Response `201` (same shape for `GET`, `PUT`; `GET` list wraps it in `{data,total,page,limit,total_pages}`):
+
+```json
+{
+  "id": "0b0f5c1e-6a58-4b0e-9d58-5b8f2c4f8a11",
+  "name": "prod-readonly",
+  "access_key_id_hint": "AKIA...XXXX",
+  "secret_configured": true,
+  "created_at": "2026-01-01T00:00:00Z",
+  "updated_at": "2026-01-01T00:00:00Z"
+}
+```
+
+Rules: `access_key_id` must match `^AKIA[A-Z0-9]{16}$` (temporary `ASIA...` keys are rejected) and `secret_access_key` `^[A-Za-z0-9/+=]{40}$`. `name` is 1-100 characters after trimming and unique case-insensitively (`409 NAME_CONFLICT`). `PUT` requires `name`; `access_key_id` and `secret_access_key` are optional but must be sent together, otherwise `400 VALIDATION_ERROR`. When omitted the stored key is kept.
+
+`DELETE` returns `204`, or `409 CREDENTIAL_IN_USE` while a resource references it.
+
+`POST /api/v1/aws-credentials/{id}/test` calls `sts:GetCallerIdentity` (10 s deadline, max 4 concurrent, else `429 TEST_BUSY`):
+
+```json
+{ "account_id": "123456789012", "arn": "arn:aws:iam::123456789012:user/pulse" }
+```
+
+Failures use fixed codes only: `422 AWS_AUTH_FAILED`, `502 AWS_UNREACHABLE`. AWS error text is never returned.

@@ -4,6 +4,7 @@
   import PageHeader from '../../components/PageHeader.svelte';
   import ApiTokenSection from './ApiTokenSection.svelte';
   import SmtpSettingsSection from './SmtpSettingsSection.svelte';
+  import AwsCredentialsSection from './AwsCredentialsSection.svelte';
   import PasswordChangeSection from './PasswordChangeSection.svelte';
   import CollapsibleSection from '../../components/CollapsibleSection.svelte';
   import LanguageSelector from '../../components/LanguageSelector.svelte';
@@ -33,6 +34,10 @@
 
   <CollapsibleSection title={t('notifications.smtpSettings.title')} description={t('notifications.smtpSettings.description')}>
     <SmtpSettingsSection />
+  </CollapsibleSection>
+
+  <CollapsibleSection title={t('awsCredentials.title')} description={t('awsCredentials.description')}>
+    <AwsCredentialsSection />
   </CollapsibleSection>
 
   {/if}

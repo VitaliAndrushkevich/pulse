@@ -5,6 +5,7 @@ import (
 	"crypto/tls"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"regexp"
 	"strings"
@@ -12,6 +13,7 @@ import (
 
 	"github.com/google/uuid"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/encoding"
@@ -187,6 +189,7 @@ func (g *GRPCChecker) Check(ctx context.Context, target string, settings json.Ra
 
 	// Extract gRPC status code from the invoke error.
 	st, _ := status.FromError(invokeErr)
+	st = timeoutStatus(ctx, st)
 	code := int(st.Code())
 
 	// Compare against expected statuses.
@@ -210,6 +213,18 @@ func (g *GRPCChecker) Check(ctx context.Context, target string, settings json.Ra
 	}
 
 	return result
+}
+
+// timeoutStatus reports a call that ran out of time as DeadlineExceeded.
+// When the check's deadline passes, grpc-go can surface the RPC as Canceled
+// ("context done") instead of DeadlineExceeded, depending on which goroutine
+// notices first. Only that case is rewritten: a Canceled status while the
+// deadline is still live, or after a plain cancellation, is kept as is.
+func timeoutStatus(ctx context.Context, st *status.Status) *status.Status {
+	if st.Code() == codes.Canceled && errors.Is(ctx.Err(), context.DeadlineExceeded) {
+		return status.New(codes.DeadlineExceeded, context.DeadlineExceeded.Error())
+	}
+	return st
 }
 
 // parseGRPCSettings unmarshals settings JSON and applies defaults.

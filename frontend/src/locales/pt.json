@@ -1011,5 +1011,52 @@
     "firstLoginTitle": "Escolha sua senha",
     "firstLoginDescription": "Insira a senha temporária fornecida pelo administrador e escolha uma senha diferente para continuar.",
     "sessionError": "Não foi possível verificar sua sessão. Tente novamente para continuar."
+  },
+  "awsCredentials": {
+    "title": "Credenciais da AWS",
+    "description": "Gerencie as chaves de acesso da AWS usadas pelas integrações da AWS. Os segredos são somente de gravação e nunca são exibidos novamente.",
+    "empty": "Nenhuma credencial da AWS configurada.",
+    "loadError": "Falha ao carregar as credenciais da AWS.",
+    "add": "Adicionar credencial",
+    "edit": "Editar",
+    "name": "Nome",
+    "keyId": "ID da chave de acesso",
+    "secret": "Chave de acesso secreta",
+    "createdAt": "Criada em {date}",
+    "keyHint": "ID da chave: {hint}",
+    "secretSaved": "Segredo salvo",
+    "editHelp": "Deixe o ID da chave e o segredo vazios para mantê-los. Para fazer a rotação, informe ambos.",
+    "create": "Criar",
+    "save": "Salvar",
+    "cancel": "Cancelar",
+    "list": "Credenciais da AWS",
+    "test": "Testar conexão",
+    "testing": "Testando…",
+    "testAccount": "ID da conta: {account}",
+    "testArn": "ARN: {arn}",
+    "deleteTitle": "Excluir credencial da AWS",
+    "deleteDescription": "Excluir a credencial «{name}»? Esta ação não pode ser desfeita.",
+    "deleteConfirm": "Excluir",
+    "saved": "Credencial da AWS salva.",
+    "deleted": "Credencial da AWS excluída.",
+    "validation": {
+      "nameRequired": "O nome é obrigatório.",
+      "nameTooLong": "O nome deve ter no máximo 100 caracteres.",
+      "keyIdInvalid": "O ID da chave de acesso deve começar com AKIA seguido de 16 letras maiúsculas ou dígitos.",
+      "secretInvalid": "A chave de acesso secreta deve ter 40 caracteres (letras, dígitos, /, + ou =).",
+      "pairRequired": "Informe o ID da chave de acesso e o segredo, ou deixe ambos vazios.",
+      "keyIdTemporary": "Chaves de acesso temporárias (ASIA…) não são compatíveis. Use uma chave de acesso de longo prazo de usuário IAM (AKIA…)."
+    },
+    "errors": {
+      "inUse": "Esta credencial está em uso e não pode ser excluída.",
+      "authFailed": "A AWS rejeitou estas credenciais.",
+      "unreachable": "Não foi possível acessar a AWS. Tente novamente mais tarde.",
+      "busy": "Outro teste está em andamento. Tente novamente em instantes.",
+      "generic": "Falha na solicitação.",
+      "validation": "O servidor rejeitou os dados enviados. Verifique os campos e tente novamente.",
+      "nameConflict": "Já existe uma credencial com este nome.",
+      "payloadTooLarge": "A solicitação é grande demais.",
+      "forbidden": "As chaves da AWS só podem ser gerenciadas em uma sessão de administrador."
+    }
   }
 }

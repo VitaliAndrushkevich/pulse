@@ -1011,5 +1011,52 @@
     "firstLoginTitle": "Parolanızı seçin",
     "firstLoginDescription": "Yöneticinizin verdiği geçici parolayı girin, ardından devam etmek için farklı bir parola seçin.",
     "sessionError": "Oturumunuz doğrulanamadı. Devam etmek için tekrar deneyin."
+  },
+  "awsCredentials": {
+    "title": "AWS kimlik bilgileri",
+    "description": "AWS entegrasyonlarının kullandığı AWS erişim anahtarlarını yönetin. Gizli anahtarlar yalnızca yazılabilir ve bir daha gösterilmez.",
+    "empty": "Yapılandırılmış AWS kimlik bilgisi yok.",
+    "loadError": "AWS kimlik bilgileri yüklenemedi.",
+    "add": "Kimlik bilgisi ekle",
+    "edit": "Düzenle",
+    "name": "Ad",
+    "keyId": "Erişim anahtarı kimliği",
+    "secret": "Gizli erişim anahtarı",
+    "createdAt": "Oluşturulma: {date}",
+    "keyHint": "Anahtar kimliği: {hint}",
+    "secretSaved": "Gizli anahtar kaydedildi",
+    "editHelp": "Mevcut değerleri korumak için anahtar kimliğini ve gizli anahtarı boş bırakın. Döndürmek için ikisini de girin.",
+    "create": "Oluştur",
+    "save": "Kaydet",
+    "cancel": "İptal",
+    "list": "AWS kimlik bilgileri",
+    "test": "Bağlantıyı test et",
+    "testing": "Test ediliyor…",
+    "testAccount": "Hesap kimliği: {account}",
+    "testArn": "ARN: {arn}",
+    "deleteTitle": "AWS kimlik bilgisini sil",
+    "deleteDescription": "“{name}” kimlik bilgisi silinsin mi? Bu işlem geri alınamaz.",
+    "deleteConfirm": "Sil",
+    "saved": "AWS kimlik bilgisi kaydedildi.",
+    "deleted": "AWS kimlik bilgisi silindi.",
+    "validation": {
+      "nameRequired": "Ad gereklidir.",
+      "nameTooLong": "Ad en fazla 100 karakter olmalıdır.",
+      "keyIdInvalid": "Erişim anahtarı kimliği AKIA ile başlamalı ve ardından 16 büyük harf veya rakam gelmelidir.",
+      "secretInvalid": "Gizli erişim anahtarı 40 karakter olmalıdır (harf, rakam, /, + veya =).",
+      "pairRequired": "Erişim anahtarı kimliğini ve gizli anahtarı birlikte girin ya da ikisini de boş bırakın.",
+      "keyIdTemporary": "Geçici erişim anahtarları (ASIA…) desteklenmez. Uzun vadeli bir IAM kullanıcısı erişim anahtarı (AKIA…) kullanın."
+    },
+    "errors": {
+      "inUse": "Bu kimlik bilgisi kullanımda olduğu için silinemez.",
+      "authFailed": "AWS bu kimlik bilgilerini reddetti.",
+      "unreachable": "AWS’ye ulaşılamadı. Daha sonra tekrar deneyin.",
+      "busy": "Başka bir test çalışıyor. Birazdan tekrar deneyin.",
+      "generic": "İstek başarısız oldu.",
+      "validation": "Sunucu gönderilen verileri reddetti. Alanları kontrol edip tekrar deneyin.",
+      "nameConflict": "Bu ada sahip bir kimlik bilgisi zaten var.",
+      "payloadTooLarge": "İstek çok büyük.",
+      "forbidden": "AWS anahtarları yalnızca yönetici oturumundan yönetilebilir."
+    }
   }
 }

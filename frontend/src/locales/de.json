@@ -1011,5 +1011,52 @@
     "firstLoginTitle": "Passwort wählen",
     "firstLoginDescription": "Geben Sie das temporäre Passwort Ihres Administrators ein und wählen Sie dann ein anderes Passwort, um fortzufahren.",
     "sessionError": "Ihre Sitzung konnte nicht überprüft werden. Versuchen Sie es erneut, um fortzufahren."
+  },
+  "awsCredentials": {
+    "title": "AWS-Zugangsdaten",
+    "description": "Verwalte AWS-Zugriffsschlüssel für AWS-Integrationen. Geheimnisse sind schreibgeschützt und werden nie wieder angezeigt.",
+    "empty": "Keine AWS-Zugangsdaten konfiguriert.",
+    "loadError": "AWS-Zugangsdaten konnten nicht geladen werden.",
+    "add": "Zugangsdaten hinzufügen",
+    "edit": "Bearbeiten",
+    "name": "Name",
+    "keyId": "Zugriffsschlüssel-ID",
+    "secret": "Geheimer Zugriffsschlüssel",
+    "createdAt": "Erstellt am {date}",
+    "keyHint": "Schlüssel-ID: {hint}",
+    "secretSaved": "Geheimnis gespeichert",
+    "editHelp": "Lass Schlüssel-ID und Geheimnis leer, um sie beizubehalten. Zum Rotieren gib beide ein.",
+    "create": "Erstellen",
+    "save": "Speichern",
+    "cancel": "Abbrechen",
+    "list": "AWS-Zugangsdaten",
+    "test": "Verbindung testen",
+    "testing": "Teste…",
+    "testAccount": "Konto-ID: {account}",
+    "testArn": "ARN: {arn}",
+    "deleteTitle": "AWS-Zugangsdaten löschen",
+    "deleteDescription": "Zugangsdaten „{name}“ löschen? Dies kann nicht rückgängig gemacht werden.",
+    "deleteConfirm": "Löschen",
+    "saved": "AWS-Zugangsdaten gespeichert.",
+    "deleted": "AWS-Zugangsdaten gelöscht.",
+    "validation": {
+      "nameRequired": "Name ist erforderlich.",
+      "nameTooLong": "Der Name darf höchstens 100 Zeichen lang sein.",
+      "keyIdInvalid": "Die Zugriffsschlüssel-ID muss mit AKIA beginnen, gefolgt von 16 Großbuchstaben oder Ziffern.",
+      "secretInvalid": "Der geheime Zugriffsschlüssel muss 40 Zeichen lang sein (Buchstaben, Ziffern, /, + oder =).",
+      "pairRequired": "Gib sowohl die Zugriffsschlüssel-ID als auch das Geheimnis ein oder lass beide leer.",
+      "keyIdTemporary": "Temporäre Zugriffsschlüssel (ASIA…) werden nicht unterstützt. Verwende einen langfristigen IAM-Benutzer-Zugriffsschlüssel (AKIA…)."
+    },
+    "errors": {
+      "inUse": "Diese Zugangsdaten werden verwendet und können nicht gelöscht werden.",
+      "authFailed": "AWS hat diese Zugangsdaten abgelehnt.",
+      "unreachable": "AWS ist nicht erreichbar. Versuche es später erneut.",
+      "busy": "Ein anderer Test läuft. Versuche es gleich noch einmal.",
+      "generic": "Anfrage fehlgeschlagen.",
+      "validation": "Der Server hat die gesendeten Daten abgelehnt. Prüfe die Felder und versuche es erneut.",
+      "nameConflict": "Zugangsdaten mit diesem Namen existieren bereits.",
+      "payloadTooLarge": "Die Anfrage ist zu groß.",
+      "forbidden": "AWS-Schlüssel können nur in einer Admin-Sitzung verwaltet werden."
+    }
   }
 }

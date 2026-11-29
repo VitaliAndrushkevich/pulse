@@ -1113,6 +1113,200 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
+  /aws-credentials:
+    get:
+      operationId: listAWSCredentials
+      summary: List stored AWS credentials
+      description: >
+        Requires an administrator session (JWT), including GET. Requests
+        authenticated with an API token are rejected with 403 FORBIDDEN on every
+        `/aws-credentials` route. Secrets are never returned: only a masked
+        access key id hint and `secret_configured`.
+      tags: [AWS Credentials]
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Paginated list ordered by case-insensitive name
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AWSCredentialListResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      operationId: createAWSCredential
+      summary: Store an AWS IAM user access key
+      description: >
+        Encrypted at rest with AES-256-GCM. Only long-lived IAM user keys
+        (`AKIA...`) are accepted; temporary `ASIA...` keys are rejected. The
+        request body is limited to 4 KiB (413 PAYLOAD_TOO_LARGE). Names are
+        unique case-insensitively (409 NAME_CONFLICT).
+      tags: [AWS Credentials]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateAWSCredentialRequest"
+      responses:
+        "201":
+          description: Credential stored
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AWSCredential"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          description: NAME_CONFLICT - a credential with this name already exists
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "413":
+          description: PAYLOAD_TOO_LARGE - request body exceeds 4 KiB
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /aws-credentials/{id}:
+    parameters:
+      - $ref: "#/components/parameters/AWSCredentialID"
+    get:
+      operationId: getAWSCredential
+      summary: Get an AWS credential (masked)
+      tags: [AWS Credentials]
+      responses:
+        "200":
+          description: Credential metadata
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AWSCredential"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    put:
+      operationId: updateAWSCredential
+      summary: Rename or rotate an AWS credential
+      description: >
+        `name` is required. `access_key_id` and `secret_access_key` are optional
+        but must be sent together or not at all (otherwise 400
+        VALIDATION_ERROR). When omitted the stored ciphertext is kept.
+      tags: [AWS Credentials]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateAWSCredentialRequest"
+      responses:
+        "200":
+          description: Credential updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AWSCredential"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: NAME_CONFLICT - a credential with this name already exists
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "413":
+          description: PAYLOAD_TOO_LARGE - request body exceeds 4 KiB
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteAWSCredential
+      summary: Delete an AWS credential
+      tags: [AWS Credentials]
+      responses:
+        "204":
+          description: Deleted
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: CREDENTIAL_IN_USE - a resource still references this credential
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /aws-credentials/{id}/test:
+    parameters:
+      - $ref: "#/components/parameters/AWSCredentialID"
+    post:
+      operationId: testAWSCredential
+      summary: Verify a stored credential with sts:GetCallerIdentity
+      description: >
+        10 second deadline, at most four concurrent tests (429 TEST_BUSY).
+        Failures return only fixed codes; AWS SDK text is never exposed.
+      tags: [AWS Credentials]
+      responses:
+        "200":
+          description: Credential is valid
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AWSCredentialTestResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          description: AWS_AUTH_FAILED - AWS rejected the credential
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: TEST_BUSY - four tests are already in progress
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "502":
+          description: AWS_UNREACHABLE - AWS could not be reached (network error or timeout)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /dashboard/summary:
     get:
       operationId: getDashboardSummary
@@ -2176,6 +2370,14 @@ components:
       schema:
         type: string
         format: uuid
+    AWSCredentialID:
+      name: id
+      in: path
+      required: true
+      description: AWS credential UUID
+      schema:
+        type: string
+        format: uuid
     TokenID:
       name: id
       in: path
@@ -2321,6 +2523,88 @@ components:
           type: string
           minLength: 8
           description: Administrator-assigned temporary password, 8–72 bytes
+    AWSCredential:
+      type: object
+      required: [id, name, access_key_id_hint, secret_configured, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        access_key_id_hint:
+          type: string
+          description: First four and last four characters of the access key id
+          example: "AKIA...MNOP"
+        secret_configured:
+          type: boolean
+          description: Always true; the secret is never returned
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    AWSCredentialListResponse:
+      type: object
+      required: [data, total, page, limit, total_pages]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/AWSCredential"
+        total:
+          type: integer
+          format: int64
+        page:
+          type: integer
+        limit:
+          type: integer
+        total_pages:
+          type: integer
+    CreateAWSCredentialRequest:
+      type: object
+      required: [name, access_key_id, secret_access_key]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Trimmed; unique case-insensitively
+        access_key_id:
+          type: string
+          pattern: "^AKIA[A-Z0-9]{16}$"
+          writeOnly: true
+        secret_access_key:
+          type: string
+          pattern: "^[A-Za-z0-9/+=]{40}$"
+          writeOnly: true
+    UpdateAWSCredentialRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        access_key_id:
+          type: string
+          pattern: "^AKIA[A-Z0-9]{16}$"
+          writeOnly: true
+          description: Must be sent together with secret_access_key
+        secret_access_key:
+          type: string
+          pattern: "^[A-Za-z0-9/+=]{40}$"
+          writeOnly: true
+          description: Must be sent together with access_key_id
+    AWSCredentialTestResult:
+      type: object
+      required: [account_id, arn]
+      properties:
+        account_id:
+          type: string
+        arn:
+          type: string
     ErrorResponse:
       type: object
       required: [error]
@@ -2334,7 +2618,12 @@ components:
               description: >
                 Machine-readable error code. Known codes include:
                 VALIDATION_ERROR - general field validation failure;
-                TEST_BUSY - notification test concurrency limit reached;
+                TEST_BUSY - notification or AWS credential test concurrency limit reached;
+                NAME_CONFLICT - an AWS credential with this name already exists;
+                CREDENTIAL_IN_USE - AWS credential is still referenced and cannot be deleted;
+                PAYLOAD_TOO_LARGE - request body exceeds the endpoint limit;
+                AWS_AUTH_FAILED - AWS rejected the stored credential (422);
+                AWS_UNREACHABLE - AWS could not be reached (502);
                 FORBIDDEN - administrator role or a user session is required;
                 PASSWORD_CHANGE_REQUIRED - replace temporary password before accessing the application;
                 EMAIL_EXISTS - email already belongs to an account;

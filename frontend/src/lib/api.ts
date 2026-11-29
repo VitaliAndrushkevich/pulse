@@ -4,7 +4,7 @@ import { getToken, clearToken, setSession, requirePasswordChange } from '#lib/st
 import { toastStore } from '#lib/stores/toast.svelte.ts';
 import type {
   User, UserRole, Monitor, PaginatedList, HistoryPoint, Incident, Secret, Tag, DashboardSummary, ProtoSourceMeta,
-  NotificationChannel, NotificationChannelType, ChannelBinding, TriggerCondition,
+  NotificationChannel, AwsCredential, CreateAwsCredentialRequest, UpdateAwsCredentialRequest, AwsCredentialTestResult, NotificationChannelType, ChannelBinding, TriggerCondition,
   TemplateVariableGroup, SMTPSettings, SMTPSettingsRequest, TestChannelResult, TestSMTPResult,
   EmailChannelConfig, WebhookChannelConfig, NotificationChannelConfig,
   Heartbeat, HeartbeatBinding, HeartbeatTriggerCondition, HeartbeatHistoryResponse
@@ -1054,5 +1054,58 @@ export async function deleteHeartbeatBinding(
   return apiRequest<void>(
     'DELETE',
     `/heartbeats/${heartbeatId}/notification-bindings/${bindingId}`
+  );
+}
+
+// ---------------------------------------------------------------------------
+// AWS credentials (admin only). Error toasts are skipped: callers render
+// a localized message from the error code instead.
+// ---------------------------------------------------------------------------
+
+const AWS_OPTIONS: RequestOptions = { skipToast: true };
+
+/** GET /api/v1/aws-credentials?page=&limit= */
+export async function listAwsCredentials(
+  page: number = 1,
+  limit: number = 20
+): Promise<PaginatedList<AwsCredential>> {
+  return apiRequest<PaginatedList<AwsCredential>>(
+    'GET',
+    `/aws-credentials?page=${page}&limit=${limit}`,
+    undefined,
+    AWS_OPTIONS
+  );
+}
+
+/** GET /api/v1/aws-credentials/:id */
+export async function getAwsCredential(id: string): Promise<AwsCredential> {
+  return apiRequest<AwsCredential>('GET', `/aws-credentials/${encodeURIComponent(id)}`, undefined, AWS_OPTIONS);
+}
+
+/** POST /api/v1/aws-credentials */
+export async function createAwsCredential(data: CreateAwsCredentialRequest): Promise<AwsCredential> {
+  return apiRequest<AwsCredential>('POST', '/aws-credentials', data, AWS_OPTIONS);
+}
+
+/** PUT /api/v1/aws-credentials/:id */
+export async function updateAwsCredential(
+  id: string,
+  data: UpdateAwsCredentialRequest
+): Promise<AwsCredential> {
+  return apiRequest<AwsCredential>('PUT', `/aws-credentials/${encodeURIComponent(id)}`, data, AWS_OPTIONS);
+}
+
+/** DELETE /api/v1/aws-credentials/:id — 409 CREDENTIAL_IN_USE when referenced */
+export async function deleteAwsCredential(id: string): Promise<void> {
+  return apiRequest<void>('DELETE', `/aws-credentials/${encodeURIComponent(id)}`, undefined, AWS_OPTIONS);
+}
+
+/** POST /api/v1/aws-credentials/:id/test */
+export async function testAwsCredential(id: string): Promise<AwsCredentialTestResult> {
+  return apiRequest<AwsCredentialTestResult>(
+    'POST',
+    `/aws-credentials/${encodeURIComponent(id)}/test`,
+    undefined,
+    AWS_OPTIONS
   );
 }

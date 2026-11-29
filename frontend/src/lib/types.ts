@@ -536,3 +536,33 @@ export interface User {
   must_change_password: boolean;
   created_at: string;
 }
+
+// --- AWS credentials (admin only) ---
+
+/** AWS credential as returned by the API. The key id and secret are never returned in full. */
+export interface AwsCredential {
+  id: string;
+  name: string;
+  access_key_id_hint: string;
+  secret_configured: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CreateAwsCredentialRequest {
+  name: string;
+  access_key_id: string;
+  secret_access_key: string;
+}
+
+/** access_key_id and secret_access_key must be sent together or not at all. */
+export interface UpdateAwsCredentialRequest {
+  name: string;
+  access_key_id?: string;
+  secret_access_key?: string;
+}
+
+export interface AwsCredentialTestResult {
+  account_id: string;
+  arn: string;
+}

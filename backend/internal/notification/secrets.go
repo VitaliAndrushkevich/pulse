@@ -77,3 +77,26 @@ func RotateChannelConfig(kind string, raw json.RawMessage, oldKey, newKey []byte
 	}
 	return json.Marshal(fields)
 }
+
+// RotateAWSCredential re-encrypts the access key id and secret access key of a
+// stored AWS credential. Errors are fixed strings and never contain key material.
+func RotateAWSCredential(accessKeyIDEnc, secretAccessKeyEnc, oldKey, newKey []byte) (newKeyIDEnc, newSecretEnc []byte, err error) {
+	reencrypt := func(ciphertext []byte) ([]byte, error) {
+		plain, err := crypto.Decrypt(oldKey, ciphertext)
+		if err != nil {
+			return nil, fmt.Errorf("cannot decrypt AWS credential")
+		}
+		out, err := crypto.Encrypt(newKey, plain)
+		if err != nil {
+			return nil, fmt.Errorf("cannot encrypt AWS credential")
+		}
+		return out, nil
+	}
+	if newKeyIDEnc, err = reencrypt(accessKeyIDEnc); err != nil {
+		return nil, nil, err
+	}
+	if newSecretEnc, err = reencrypt(secretAccessKeyEnc); err != nil {
+		return nil, nil, err
+	}
+	return newKeyIDEnc, newSecretEnc, nil
+}

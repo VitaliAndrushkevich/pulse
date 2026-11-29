@@ -162,6 +162,19 @@ func main() {
 			log.Fatalf("channel %s: failed to update", channel.ID)
 		}
 	}
+	awsCreds, err := queries.ListAllAWSCredentialsForRotation(ctx)
+	if err != nil {
+		log.Fatal("failed to list AWS credentials")
+	}
+	for _, row := range awsCreds {
+		idEnc, secretEnc, err := notification.RotateAWSCredential(row.AccessKeyIDEnc, row.SecretAccessKeyEnc, oldKey, newKey)
+		if err != nil {
+			log.Fatalf("aws credential %s: %v", row.ID, err)
+		}
+		if err := queries.UpdateAWSCredentialCiphertexts(ctx, db.UpdateAWSCredentialCiphertextsParams{ID: row.ID, AccessKeyIDEnc: idEnc, SecretAccessKeyEnc: secretEnc}); err != nil {
+			log.Fatalf("aws credential %s: failed to update", row.ID)
+		}
+	}
 	smtpCount := 0
 	smtp, err := queries.GetSMTPSettings(ctx)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
@@ -181,7 +194,7 @@ func main() {
 		}
 		smtpCount = 1
 	}
-	totalRotated := len(secrets) + len(credentials) + len(channels) + smtpCount
+	totalRotated := len(secrets) + len(credentials) + len(channels) + smtpCount + len(awsCreds)
 	if totalRotated == 0 {
 		fmt.Println("no secrets or credentials to rotate")
 		return
@@ -194,5 +207,6 @@ func main() {
 
 	fmt.Printf("\nsuccessfully rotated %d secret(s) and %d credential(s)\n", len(secrets), len(credentials))
 	fmt.Printf("rotated %d notification channel(s) and %d SMTP password(s)\n", len(channels), smtpCount)
+	fmt.Printf("rotated %d AWS credential(s)\n", len(awsCreds))
 	fmt.Println("update PULSE_SECRET_KEY to the new key value and remove PULSE_SECRET_KEY_NEW")
 }

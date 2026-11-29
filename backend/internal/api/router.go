@@ -134,6 +134,9 @@ func NewRouter(deps Deps) *gin.Engine {
 	credentialHandler := handlers.NewCredentialHandler(deps.Queries, deps.SecretKey)
 	credentialHandler.Register(protected)
 
+	// AWS credentials (admin-only, including GET; see authorizeRequest).
+	handlers.NewAWSCredentialHandler(deps.Queries, deps.SecretKey).Register(protected)
+
 	// Monitor stats — uptime percentages + SSL info (Kuma-style details).
 	monitorStatsHandler := handlers.NewMonitorStatsHandler(deps.Queries)
 	monitorStatsHandler.Register(protected)
@@ -325,6 +328,11 @@ func authorizeRequest() gin.HandlerFunc {
 			forbidden(c, "PASSWORD_CHANGE_REQUIRED", "change your temporary password before continuing")
 			return
 		}
+		// AWS keys are managed only from an admin browser session, never with API tokens.
+		if isAWSCredentialsPath(path) && c.GetString("auth_type") != "jwt" {
+			forbidden(c, "FORBIDDEN", "AWS credentials can only be managed from an admin session")
+			return
+		}
 		if !allowed(c.GetString("role"), c.Request.Method, path, c.GetString("auth_type")) {
 			forbidden(c, "FORBIDDEN", "insufficient permissions for this action")
 			return
@@ -361,6 +369,7 @@ func allowed(role, method, path, authType string) bool {
 	}
 	if strings.HasPrefix(path, "/api/v1/users") ||
 		strings.HasPrefix(path, "/api/v1/notifications") ||
+		isAWSCredentialsPath(path) ||
 		strings.Contains(path, "/credentials") {
 		return role == roleAdmin
 	}
@@ -369,6 +378,15 @@ func allowed(role, method, path, authType string) bool {
 	}
 	return role == roleAdmin || role == roleReadWrite
 }
+
+// isAWSCredentialsPath reports whether path is the AWS key store or one of its
+// sub-resources. It matches whole path segments so "/api/v1/aws-credentialsX"
+// is not treated as part of it.
+func isAWSCredentialsPath(path string) bool {
+	const prefix = "/api/v1/aws-credentials"
+	return path == prefix || strings.HasPrefix(path, prefix+"/")
+}
+
 func forbidden(c *gin.Context, code, message string) {
 	c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": gin.H{"code": code, "message": message}})
 }
