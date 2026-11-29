@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { isAdmin } from '#lib/stores/auth.svelte.ts';
+  import { canWrite } from '#lib/stores/auth.svelte.ts';
   import { untrack } from 'svelte';
   import { getMonitors } from '#lib/api.ts';
   import type { Monitor, MonitorType, PaginatedList, Tag } from '#lib/types.ts';
@@ -121,7 +121,7 @@
   <!-- Header -->
   <PageHeader eyebrow={t('shell.monitorsOverview')} title={t('monitors.title')}>
     {#snippet actions()}
-    {#if isAdmin()}<a
+    {#if canWrite()}<a
       href="/monitors/create"
       class="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
     >
@@ -166,7 +166,7 @@
   {:else if total === 0}
     <div class="rounded-xl border border-dashed border-[var(--color-border)] bg-surface p-12 text-center" data-testid="empty-state">
       <p class="text-secondary">{t('monitors.empty.title')}</p>
-      {#if isAdmin()}<a
+      {#if canWrite()}<a
         href="/monitors/create"
         class="mt-3 inline-block text-sm font-medium text-indigo-600 hover:text-indigo-700"
       >
