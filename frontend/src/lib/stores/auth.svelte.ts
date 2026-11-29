@@ -90,6 +90,10 @@ export function clearToken(): void {
 export function getUser(): User | null { return user; }
 export function setUser(value: User): void { user = value; }
 export function isAdmin(): boolean { return user?.enabled === true && user.role === 'admin' && !user.must_change_password; }
+/** Administrators and read_write users may edit monitors and heartbeats. */
+export function canWrite(): boolean {
+  return user?.enabled === true && !user.must_change_password && (user.role === 'admin' || user.role === 'read_write');
+}
 export function mustChangePassword(): boolean { return user?.must_change_password === true; }
 export function setSession(session: { token: string; user: User }): void {
   setToken(session.token);

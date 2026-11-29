@@ -190,6 +190,7 @@ vi.mock('#lib/stores/auth.svelte.ts', () => ({
   getToken: vi.fn(() => 'test-token'),
   setToken: vi.fn(),
   isAdmin: vi.fn(() => true),
+  canWrite: vi.fn(() => true),
   clearToken: vi.fn(),
   isAuthenticated: vi.fn(() => true)
 }));

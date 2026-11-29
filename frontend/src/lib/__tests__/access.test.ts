@@ -15,6 +15,20 @@ describe('route permissions', () => {
       expect(canAccessRoute({ ...viewer, role: 'admin' }, path), path).toBe(true);
     }
   });
+  it('lets read_write edit monitors and heartbeats but not administration', () => {
+    const editor: User = { ...viewer, id: 'editor', role: 'read_write' };
+    for (const path of ['/', '/monitors', '/monitors/create', '/monitors/id/edit', '/heartbeats/create', '/heartbeats/id/edit', '/settings']) {
+      expect(canAccessRoute(editor, path), path).toBe(true);
+    }
+    for (const path of ['/notifications', '/notifications/create', '/notifications/id/edit']) {
+      expect(canAccessRoute(editor, path), path).toBe(false);
+    }
+  });
+  it('keeps read_only away from edit pages', () => {
+    for (const path of ['/monitors/create', '/monitors/id/edit', '/heartbeats/create', '/heartbeats/id/edit']) {
+      expect(canAccessRoute(viewer, path), path).toBe(false);
+    }
+  });
   it('restricts first login to changing password even for administrators', () => {
     for (const role of ['admin', 'read_only'] as const) {
       const user = { ...viewer, role, must_change_password: true };
