@@ -1,0 +1,23 @@
+# Implementation Plan
+
+- [ ] 1. Backend permission matrix (TDD)
+  - [x] 1.1 Write failing table test for `allowed(role, method, path, authType)` (Req 1, 2, 3)
+  - [x] 1.2 Implement `allowed()` and wire it into the middleware in `router.go`
+  - [x] 1.3 Router-level tests per role incl. credentials path and disabled user
+- [ ] 2. Role value and migration
+  - [x] 2.1 Failing handler tests: create/update user with `read_write`, reject unknown role
+  - [x] 2.2 Migration 023 up/down; shared roles set; update `validRole`
+  - [ ] 2.3 DB-gated migration test (needs Postgres; not run: no DB on :5432)
+- [ ] 3. Own tokens for every role
+  - [x] 3.1 Failing tests: user lists/deletes only own tokens; token-auth POST /tokens is 403
+  - [x] 3.2 Implement per `allowed()`; verify disabled user's tokens fail
+- [ ] 4. OpenAPI and MCP check
+  - [x] 4.1 Update `backend/api/openapi.yaml`; confirm no MCP co-change
+- [ ] 5. Frontend
+  - [x] 5.1 Failing Vitest tests for role gating (`canWrite`, `isAdmin`)
+  - [x] 5.2 Auth store, gated controls, role selector, tokens section for all roles
+  - [x] 5.3 Locale keys in all 13 files; `pnpm validate-locales`
+- [ ] 6. Verification
+  - [ ] 6.1 `cd backend && go test -race -count=1 ./... && go build -o /dev/null ./cmd/pulse`
+  - [ ] 6.2 `cd frontend && pnpm install && pnpm check && pnpm validate-locales && pnpm test && pnpm build`
+  - [ ] 6.3 Docs: update `AGENTS.md` auth notes and `docs/API.md`
