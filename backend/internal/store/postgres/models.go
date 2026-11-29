@@ -68,6 +68,55 @@ type DeliveryLog struct {
 	CreatedAt   time.Time   `db:"created_at" json:"created_at"`
 }
 
+type DiscoveredResource struct {
+	ID                uuid.UUID       `db:"id" json:"id"`
+	SourceID          uuid.UUID       `db:"source_id" json:"source_id"`
+	AccountID         string          `db:"account_id" json:"account_id"`
+	Region            string          `db:"region" json:"region"`
+	LbArn             string          `db:"lb_arn" json:"lb_arn"`
+	LbName            string          `db:"lb_name" json:"lb_name"`
+	LbType            string          `db:"lb_type" json:"lb_type"`
+	Scheme            string          `db:"scheme" json:"scheme"`
+	DnsName           string          `db:"dns_name" json:"dns_name"`
+	ListenerArn       string          `db:"listener_arn" json:"listener_arn"`
+	Protocol          string          `db:"protocol" json:"protocol"`
+	Port              int32           `db:"port" json:"port"`
+	Host              *string         `db:"host" json:"host"`
+	HealthPath        *string         `db:"health_path" json:"health_path"`
+	Tags              json.RawMessage `db:"tags" json:"tags"`
+	State             string          `db:"state" json:"state"`
+	MonitorID         pgtype.UUID     `db:"monitor_id" json:"monitor_id"`
+	ManagedHash       *string         `db:"managed_hash" json:"managed_hash"`
+	PausedByDiscovery bool            `db:"paused_by_discovery" json:"paused_by_discovery"`
+	FirstSeenAt       time.Time       `db:"first_seen_at" json:"first_seen_at"`
+	LastSeenAt        time.Time       `db:"last_seen_at" json:"last_seen_at"`
+}
+
+type DiscoverySource struct {
+	ID                  uuid.UUID          `db:"id" json:"id"`
+	Name                string             `db:"name" json:"name"`
+	Enabled             bool               `db:"enabled" json:"enabled"`
+	Mode                string             `db:"mode" json:"mode"`
+	AwsCredentialID     uuid.UUID          `db:"aws_credential_id" json:"aws_credential_id"`
+	RoleArn             *string            `db:"role_arn" json:"role_arn"`
+	ExternalIDEnc       []byte             `db:"external_id_enc" json:"external_id_enc"`
+	Regions             []string           `db:"regions" json:"regions"`
+	LbTypes             []string           `db:"lb_types" json:"lb_types"`
+	Schemes             []string           `db:"schemes" json:"schemes"`
+	IncludeTags         json.RawMessage    `db:"include_tags" json:"include_tags"`
+	ExcludeTags         json.RawMessage    `db:"exclude_tags" json:"exclude_tags"`
+	ScanIntervalSeconds int32              `db:"scan_interval_seconds" json:"scan_interval_seconds"`
+	MaxMonitors         int32              `db:"max_monitors" json:"max_monitors"`
+	MonitorTemplate     json.RawMessage    `db:"monitor_template" json:"monitor_template"`
+	AllowHostTag        bool               `db:"allow_host_tag" json:"allow_host_tag"`
+	LastScanAt          pgtype.Timestamptz `db:"last_scan_at" json:"last_scan_at"`
+	LastScanStatus      *string            `db:"last_scan_status" json:"last_scan_status"`
+	LastScanError       *string            `db:"last_scan_error" json:"last_scan_error"`
+	ScanLockedUntil     pgtype.Timestamptz `db:"scan_locked_until" json:"scan_locked_until"`
+	CreatedAt           time.Time          `db:"created_at" json:"created_at"`
+	UpdatedAt           time.Time          `db:"updated_at" json:"updated_at"`
+}
+
 type Heartbeat struct {
 	ID                      uuid.UUID          `db:"id" json:"id"`
 	Name                    string             `db:"name" json:"name"`

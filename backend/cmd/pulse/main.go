@@ -12,11 +12,14 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 
 	"github.com/VitaliAndrushkevich/pulse/internal/api"
+	"github.com/VitaliAndrushkevich/pulse/internal/api/handlers"
 	"github.com/VitaliAndrushkevich/pulse/internal/config"
 	"github.com/VitaliAndrushkevich/pulse/internal/crypto"
+	"github.com/VitaliAndrushkevich/pulse/internal/discovery"
 	"github.com/VitaliAndrushkevich/pulse/internal/heartbeat"
 	"github.com/VitaliAndrushkevich/pulse/internal/hub"
 	"github.com/VitaliAndrushkevich/pulse/internal/monitor"
+	"github.com/VitaliAndrushkevich/pulse/internal/monitorsvc"
 	"github.com/VitaliAndrushkevich/pulse/internal/notification"
 	"github.com/VitaliAndrushkevich/pulse/internal/notification/native"
 	smtpclient "github.com/VitaliAndrushkevich/pulse/internal/notification/smtp"
@@ -190,6 +193,20 @@ func main() {
 	go heartbeatEvaluator.Run(appCtx)
 	log.Printf("startup: heartbeat evaluator started (%d workers)", heartbeatWorkers)
 
+	// ALB/NLB discovery: runner scans due sources on a bounded pool; monitors are
+	// created through the same path as the monitor API.
+	discoveryCreator := monitorsvc.NewCreator(pool, queries, wsHub)
+	discoveryService := &discovery.Service{
+		Store:   queries,
+		Creator: discoveryCreator,
+		Builder: discovery.ConfigBuilder{Resolver: discovery.NewResolver(queries, func(ct []byte) ([]byte, error) { return crypto.Decrypt(secretKey, ct) })},
+		Decrypt: func(ct []byte) ([]byte, error) { return crypto.Decrypt(secretKey, ct) },
+		Metrics: discovery.NewMetrics(promRegistry),
+	}
+	discoveryRunner := discovery.NewRunner(discoveryService, queries, cfg.DiscoveryWorkers, discovery.DefaultTick)
+	go discoveryRunner.Run(appCtx)
+	log.Printf("startup: discovery runner started (%d workers)", cfg.DiscoveryWorkers)
+
 	r := api.NewRouter(api.Deps{
 		Queries:         queries,
 		Pool:            pool,
@@ -212,6 +229,9 @@ func main() {
 		HeartbeatStateClear:  stateTracker,
 		PingDispatcher:       heartbeatDispatch,
 		HeartbeatEventWriter: timescaleStore,
+
+		DiscoveryEngine:  handlers.DiscoveryEngine{Runner: discoveryRunner, Service: discoveryService},
+		DiscoveryCreator: discoveryCreator,
 	})
 	addr := ":" + cfg.Port
 	if cfg.DevMode {

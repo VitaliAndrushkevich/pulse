@@ -239,6 +239,18 @@ An unknown, malformed, or rotated token returns a minimal `404`.
 | `PUT` | `/api/v1/aws-credentials/{id}` | Rename / replace key pair |
 | `DELETE` | `/api/v1/aws-credentials/{id}` | Delete (409 `CREDENTIAL_IN_USE` if referenced) |
 | `POST` | `/api/v1/aws-credentials/{id}/test` | Verify via `sts:GetCallerIdentity` |
+| `GET` | `/api/v1/discovery-sources` | List ALB/NLB discovery sources (admin session only) |
+| `POST` | `/api/v1/discovery-sources` | Create a discovery source |
+| `POST` | `/api/v1/discovery-sources/preview` | Dry-run a draft configuration (nothing stored) |
+| `GET` | `/api/v1/discovery-sources/{id}` | Get a source with resource counts |
+| `PUT` | `/api/v1/discovery-sources/{id}` | Replace a source (idempotent) |
+| `DELETE` | `/api/v1/discovery-sources/{id}` | Delete; created monitors are kept |
+| `POST` | `/api/v1/discovery-sources/{id}/scan` | Start a scan now (`202`, `409 SCAN_IN_PROGRESS`, or `429 SCAN_BUSY`) |
+| `POST` | `/api/v1/discovery-sources/{id}/test` | Verify credential/role via `sts:GetCallerIdentity` |
+| `GET` | `/api/v1/discovery-sources/{id}/resources` | Discovered listeners (`state`, `page`, `limit`) |
+| `POST` | `/api/v1/discovery-sources/{id}/resources/import` | Create monitors for resources (max 100) |
+| `POST` | `/api/v1/discovery-sources/{id}/resources/ignore` | Ignore resources (`new` to `ignored`) |
+| `POST` | `/api/v1/discovery-sources/{id}/resources/unignore` | Stop ignoring (`ignored` to `new`) |
 | `GET` | `/api/v1/incidents` | List incidents (paginated) |
 | `GET` | `/api/v1/monitors/{id}/incidents` | Per-monitor incidents |
 | `POST` | `/api/v1/secrets` | Create a secret |
@@ -368,3 +380,43 @@ Rules: `access_key_id` must match `^AKIA[A-Z0-9]{16}$` (temporary `ASIA...` keys
 ```
 
 Failures use fixed codes only: `422 AWS_AUTH_FAILED`, `502 AWS_UNREACHABLE`. AWS error text is never returned.
+
+## ALB/NLB Discovery Sources
+
+A discovery source scans AWS load balancer listeners and creates **ordinary monitors**; see [AWS-DISCOVERY.md](AWS-DISCOVERY.md) for the concept. All `/api/v1/discovery-sources` routes require an administrator **session** (JWT), including `GET`; API tokens and non-admin roles get `403 FORBIDDEN`. Request bodies are limited to 16 KiB (`413 PAYLOAD_TOO_LARGE`) and unknown fields are rejected. The full schema is in `backend/api/openapi.yaml`.
+
+Create (`POST /api/v1/discovery-sources`):
+
+```json
+{
+  "name": "prod-eu",
+  "mode": "auto",
+  "aws_credential_id": "0b0f5c1e-6a58-4b0e-9d58-5b8f2c4f8a11",
+  "role_arn": "arn:aws:iam::444455556666:role/PulseDiscovery",
+  "external_id": "<write-only>",
+  "regions": ["eu-west-1", "eu-central-1"],
+  "lb_types": ["application", "network"],
+  "schemes": ["internet-facing"],
+  "include_tags": [{ "key": "env", "values": ["prod"] }],
+  "exclude_tags": [{ "key": "team", "values": ["sandbox"] }],
+  "scan_interval_seconds": 3600,
+  "max_monitors": 100,
+  "allow_host_tag": false,
+  "monitor_template": {
+    "interval_seconds": 60,
+    "timeout_seconds": 10,
+    "http_path": "/",
+    "use_target_group_health_path": true,
+    "skip_tls_verify": false,
+    "follow_redirects": false
+  }
+}
+```
+
+Rules: `mode` is `auto` or `manual`; `regions` has 1-20 entries matching `^[a-z]{2}(-[a-z]+)+-\d$`; `role_arn` must be an IAM role ARN; `external_id` (2-1224 characters from `[A-Za-z0-9_+=,.@:/-]`) needs `role_arn` and is **write-only**: responses only carry `external_id_configured`. On `PUT`, omitting `external_id` keeps the stored value only while `role_arn` is unchanged (changing or removing the role clears it, so an external id is never sent to another role) and `""` clears it. `allow_host_tag` (boolean, default `false`, omitted on `PUT` means `false`) makes Pulse honour the `pulse:host` load balancer tag; it is off by default because anyone who can tag a load balancer could otherwise point Pulse at a hostname of their choosing, and even when on single-label names, `localhost`, IP literals and the suffixes `.local`, `.localhost`, `.internal`, `.svc`, `.cluster.local`, `.lan`, `.home.arpa`, `.corp` are rejected (see [AWS-DISCOVERY.md](AWS-DISCOVERY.md)). `scan_interval_seconds` is 900-86400 (default 3600), `max_monitors` 1-1000 (default 100). Tag filters: at most 10 per list, key 1-128 characters, up to 20 values of up to 256 characters; include items are ANDed, values within an item ORed, no values means "key exists". Load balancers tagged `pulse:ignore=true` are always excluded. `skip_tls_verify` defaults to `false`; enabling it weakens security. Errors: `400 VALIDATION_ERROR`, `INVALID_ID`, `404 NOT_FOUND`, `409 NAME_CONFLICT`, `409 SCAN_IN_PROGRESS` (also for `resources/import` while a scan or import holds the source lease), `413`, `422 AWS_AUTH_FAILED`, `429 TEST_BUSY`, `429 SCAN_BUSY`, `502 AWS_UNREACHABLE`, `503 SERVICE_UNAVAILABLE`.
+
+Response (`201`, `200`; the list wraps it in `{data,total,page,limit,total_pages}`) adds `id`, `external_id_configured`, `resource_counts` (`new`, `ignored`, `monitored`, `vanished`), `scanning`, `last_scan_at`, `last_scan_status` (`ok`, `partial`, `error`), `last_scan_error` and timestamps.
+
+`POST .../test` returns `{ "account_id": "...", "arn": "..." }` (10 s, max 4 concurrent). `POST .../preview` takes the same body as create (`name` optional; `source_id` reuses the stored external id when `role_arn` matches the stored one) and returns `{ "resources": [...], "region_errors": [...], "truncated": false }` with the monitor each listener would become (30 s, max 2 concurrent, else `429 TEST_BUSY`).
+
+`POST .../resources/import`, `ignore` and `unignore` take `{ "resource_ids": ["<uuid>", ...] }` (1-100). Import returns `{ "created": [{ "resource_id", "monitor_id" }], "skipped": [{ "resource_id", "reason" }] }`; ignore/unignore return `{ "updated": <n> }`.

@@ -53,9 +53,9 @@ Core outcomes:
 - Store API tokens as `bcrypt` hashes; raw token shown only at creation.
 - Sanitize logs: strip auth headers and known secret fields.
 - Combined auth: endpoints accept both JWT (session) and Bearer API token (programmatic) — `combinedAuth` in `backend/internal/api/router.go`.
-- Roles (`users.role`): `admin`, `read_write`, `read_only`. One policy function, `allowed()` in `backend/internal/api/router.go` (table-tested in `authorization_test.go`): reads for every role; writes for `admin` and `read_write`; `/users`, `/notifications/*` and `*/credentials*` admin only; `/tokens` open to every role for own tokens, creation needs a JWT session. API tokens use the owner's live role; there are no token scopes or service accounts. Frontend mirrors this with `canWrite()` / `isAdmin()` (`frontend/src/lib/stores/auth.svelte.ts`) and `frontend/src/lib/access.ts`. A new route or role change must update `allowed()`, its tests, `openapi.yaml`, and `access.ts` together.
+- Roles (`users.role`): `admin`, `read_write`, `read_only`. One policy function, `allowed()` in `backend/internal/api/router.go` (table-tested in `authorization_test.go`): reads for every role; writes for `admin` and `read_write`; `/users`, `/notifications/*`, `*/credentials*`, `/aws-credentials*` and `/discovery-sources*` admin only (the last two also reject API tokens: admin session/JWT only, including GET); `/tokens` open to every role for own tokens, creation needs a JWT session. API tokens use the owner's live role; there are no token scopes or service accounts. Frontend mirrors this with `canWrite()` / `isAdmin()` (`frontend/src/lib/stores/auth.svelte.ts`) and `frontend/src/lib/access.ts`. A new route or role change must update `allowed()`, its tests, `openapi.yaml`, and `access.ts` together.
 - WS auth uses constant-time comparison with dummy bcrypt hash on failure (timing-safe).
-- `make rotate-key` re-encrypts legacy secrets, monitor credentials, SMTP passwords, webhook headers, and native channel credentials in one transaction. Stop all Pulse writers before rotation; see `docs/NOTIFICATIONS.md`.
+- `make rotate-key` re-encrypts legacy secrets, monitor credentials, SMTP passwords, webhook headers, native channel credentials, AWS keys and discovery external ids in one transaction. Stop all Pulse writers before rotation; see `docs/NOTIFICATIONS.md`.
 
 ## Performance Requirements
 - Design for 500+ monitors from the start.
@@ -129,9 +129,10 @@ MVP is complete. Detail and history live in `.kiro/specs/<name>/`; roadmap in `d
 | Notifications | Email (SMTP), webhook, Slack, Matrix, and Telegram channels; safe secret editing; unsaved configuration tests; bindings, triggers, bounded retry, delivery logs. Reminders are NOT wired end-to-end (TD-004) | `notification-channels` |
 | Auth | JWT + API tokens, first-run setup, password change, `PULSE_RESET_ADMIN` | `password-reset` |
 | Realtime | WS hub, diff/patch messages | — |
-| Frontend | Routes: `/`, `/login`, `/setup`, `/monitors` (+ create, `[id]`, `[id]/edit`), `/heartbeats` (+ create, `[id]`, `[id]/edit`), `/notifications` (+ create, `[id]/edit`), `/settings` (tokens, password, language) | `frontend-product` |
+| Frontend | Routes: `/`, `/login`, `/setup`, `/monitors` (+ create, `[id]`, `[id]/edit`), `/heartbeats` (+ create, `[id]`, `[id]/edit`), `/notifications` (+ create, `[id]/edit`), `/settings` (tokens, password, language), `/discovery` (+ create, `[id]`, `[id]/edit`; admin only) | `frontend-product` |
 | i18n / branding | 13 locales incl. RTL; lockup, theme switcher, CSS tokens | `i18n-localization`, `pulse-branding` |
 | Heartbeat monitoring | Push/dead-man's-switch resource parallel to monitors: `/api/v1/heartbeats` admin CRUD + idempotent PUT + rotate-token (optional `history_retention_days`, 1–365, default 30; `INVALID_RETENTION_PERIOD` on out-of-range), root-level token-scoped ping ingestion (`/ping/{token}`, `/ping/{token}/fail`), bounded missed-run sweep evaluator (`PULSE_HEARTBEAT_WORKERS`), missed-run/recovery notifications via the existing dispatcher, `heartbeat_status` WS message, `pulse_heartbeat_up`/`pulse_heartbeats_total` metrics, append-only `heartbeat_events` history (success/fail/missed episodes in a TimescaleDB hypertable, migration `018_heartbeat_events`, pruned by the retention service per `history_retention_days`), event-timeline read API (`GET /api/v1/heartbeats/{id}/history` → events + uptime/count summary, `from`/`to`/`step` like monitor history with `step` inert in v1; registered only when the TimescaleDB store is configured), frontend UI (list/detail/create/edit + nav) | `heartbeat-monitoring`, `heartbeat-timeline` |
+| ALB/NLB discovery | Discovery sources (`/api/v1/discovery-sources`, admin session only) scan AWS ALB/NLB listeners and create ordinary monitors via the shared `monitorsvc.Creator` (same path as the monitor API). Modes `auto`/`manual`, direct stored key or AssumeRole with write-only external id, tag include/exclude + `pulse:ignore` tag, `pulse:host` only when the source sets `allow_host_tag` (default false, internal names rejected), `max_monitors` cap, vanished listeners pause (never delete) monitors, user edits win (conditional `updated_at` update), stable `aws_discovery_listener` monitor tag so a failed link is relinked not duplicated, import holds the scan lease, preview/test/import/ignore endpoints, bounded runner (`PULSE_DISCOVERY_WORKERS`), metrics `pulse_discovery_scans_total`/`pulse_discovery_resources`; migration `026_aws_discovery`; monitor tags use `aws_*` keys (no `:`). Docs: `docs/AWS-DISCOVERY.md`, `docs/AWS-IAM.md` | — |
 | MCP server | 12 tools, stdio/http | `mcp-server` |
 | Packaging / CI | Dockerfile, compose files, 6 GitHub workflows | `packaging-release`, `pnpm-frontend-dev` |
 
@@ -204,6 +205,7 @@ Source of truth: `backend/internal/config/config.go`, `backend/cmd/pulse/main.go
 | `PULSE_METRICS_USER` / `PULSE_METRICS_PASSWORD` | empty | Basic Auth on `/metrics` only when both are set |
 | `PULSE_RESET_ADMIN` | disabled | `true` re-enables the setup flow for admin credential reset |
 | `PULSE_AWS_ALLOW_AMBIENT_CREDENTIALS` | `false` | Exactly `true` lets AWS integrations fall back to the SDK default credential chain (env, shared config, IMDS/IRSA) when no stored AWS credential is selected; otherwise only stored `/api/v1/aws-credentials` keys are used |
+| `PULSE_DISCOVERY_WORKERS` | `4` | Concurrent ALB/NLB discovery scans, range 1-32 (invalid values fall back to 4); one scan per source at a time |
 | `PULSE_OPENAPI_DIR` | `api` | Dir with `openapi.yaml` served by Swagger in dev |
 | `PULSE_RETENTION_CHECK_INTERVAL` | `1h` | Retention sweep interval, range 1m–168h |
 | `PULSE_MAX_METRIC_TAG_KEYS` | `10` | Max tag keys promoted to Prometheus labels |
@@ -328,6 +330,8 @@ When adding any new UI feature with user-visible text:
 | Target normalization | `backend/internal/target/normalize.go` |
 | Crypto / API tokens | `backend/internal/crypto/crypto.go`, `backend/internal/token/token.go` |
 | Proto handling / retention / tags | `backend/internal/proto/`, `backend/internal/retention/`, `backend/internal/tags/` |
+| Shared monitor creation path (API + discovery) | `backend/internal/monitorsvc/create.go` |
+| ALB/NLB discovery (scanner, mapping, reconcile, runner) / handler | `backend/internal/discovery/`, `backend/internal/api/handlers/discovery.go` |
 | Notification core (dispatcher, fan-out, state, retry, reminders) | `backend/internal/notification/` |
 | SMTP / webhook clients | `backend/internal/notification/smtp/`, `backend/internal/notification/webhook/` |
 | sqlc config / queries / generated code | `backend/sqlc.yaml`, `backend/internal/store/postgres/queries/`, `backend/internal/store/postgres/` |

@@ -164,7 +164,8 @@ principal). Cross-account keys need an explicit grant in the key policy.
       "Action": [
         "elasticloadbalancing:DescribeLoadBalancers",
         "elasticloadbalancing:DescribeListeners",
-        "elasticloadbalancing:DescribeTags"
+        "elasticloadbalancing:DescribeTags",
+        "elasticloadbalancing:DescribeTargetGroups"
       ],
       "Resource": "*",
       "Condition": {
@@ -185,9 +186,13 @@ permissions, so `Resource` **must** be `"*"`. The user can list every load
 balancer in the allowed regions; you cannot limit it to specific ones. The
 only practical scoping is by region (`aws:RequestedRegion`, as above) and by
 caller IP (below). Only include regions you actually configure in Pulse.
-Pulse's discovery uses the Elastic Load Balancing v2 API (ALB, NLB, GWLB).
+Pulse's discovery uses the Elastic Load Balancing v2 API (ALB, NLB; gateway
+load balancers are skipped). `DescribeTargetGroups` is only used to read the
+health check path of a listener's target group (monitor template option
+`use_target_group_health_path`); drop it if you turn that option off.
 Classic Load Balancers use the separate `elasticloadbalancing` v1 API, which is
-not covered.
+not covered. For several AWS accounts, see
+[section 8](#8-discovery-across-accounts-with-assumerole).
 
 ### 3.2 Hardening
 
@@ -464,3 +469,72 @@ create a new one.
 Useful tools: the [IAM policy simulator](https://policysim.aws.amazon.com/),
 `aws sts get-caller-identity`, and the `errorMessage` field in CloudTrail
 events, which names the denied action and often the policy type.
+
+## 8. Discovery across accounts with AssumeRole
+
+A discovery source can assume an IAM role instead of using the stored key
+directly. Pulse then needs only `sts:AssumeRole` on the exact role ARNs in its
+own ("hub") account, and each target ("spoke") account owns a read-only role that
+trusts the hub principal. No long-lived key is created in the spoke accounts.
+
+How Pulse behaves: it uses the stored access key to call `sts:AssumeRole` with the
+role ARN, the optional external id, session name `pulse-discovery` and a 15 minute
+session, caches the temporary credentials and renews them automatically. It never
+falls back to the ambient credential chain. The external id is encrypted at rest,
+write-only in the API and never returned or logged.
+
+**Hub user policy (`PulseAssumeDiscoveryRoles`)** attached to the Pulse IAM user
+next to (or instead of) `PulseElbDiscovery`. List exact role ARNs, no wildcards:
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "AssumeDiscoveryRolesOnly",
+      "Effect": "Allow",
+      "Action": "sts:AssumeRole",
+      "Resource": [
+        "arn:aws:iam::444455556666:role/PulseDiscovery",
+        "arn:aws:iam::777788889999:role/PulseDiscovery"
+      ]
+    }
+  ]
+}
+```
+
+**Spoke role.** Attach the same read-only actions as `PulseElbDiscovery`
+(section 3.1) as the role's permissions policy, and use this trust policy. The
+`sts:ExternalId` condition protects against the confused deputy problem: pick a
+long random value per spoke account, and enter it as the source's external id.
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Principal": { "AWS": "arn:aws:iam::111122223333:user/pulse-prod" },
+      "Action": "sts:AssumeRole",
+      "Condition": {
+        "StringEquals": { "sts:ExternalId": "<long random value>" }
+      }
+    }
+  ]
+}
+```
+
+Notes:
+
+- Trust the specific IAM user, not the whole hub account root.
+- Keep the role's maximum session duration at 1 hour or more; Pulse requests 15
+  minutes.
+- Create one discovery source per spoke account (or per role) so each has its own
+  role ARN and external id.
+- Rotating the external id: change it in the spoke trust policy and in Pulse
+  (the field is write-only; leaving it empty on edit keeps the old value).
+- `make rotate-key` re-encrypts stored external ids together with the other
+  secrets.
+- Test with the source's **Test connection**: the returned account id must be the
+  spoke account. `AWS_AUTH_FAILED` here usually means a trust policy, external id
+  or hub `sts:AssumeRole` mismatch.
