@@ -12,6 +12,7 @@ var resourceStates = []string{stateNew, stateIgnored, stateMonitored, stateVanis
 type Metrics struct {
 	scans     *prometheus.CounterVec
 	resources *prometheus.GaugeVec
+	pruned    prometheus.Counter
 }
 
 // NewMetrics registers pulse_discovery_scans_total{outcome} and
@@ -24,6 +25,9 @@ func NewMetrics(reg prometheus.Registerer) *Metrics {
 		resources: prometheus.NewGaugeVec(prometheus.GaugeOpts{
 			Name: "pulse_discovery_resources", Help: "Discovered load balancer listeners by state.",
 		}, []string{"state"}),
+		pruned: prometheus.NewCounter(prometheus.CounterOpts{
+			Name: "pulse_discovery_resources_pruned_total", Help: "Stale vanished discovered resources deleted after successful scans.",
+		}),
 	}
 	for _, o := range []string{"ok", "partial", "error"} {
 		m.scans.WithLabelValues(o)
@@ -31,7 +35,7 @@ func NewMetrics(reg prometheus.Registerer) *Metrics {
 	for _, s := range resourceStates {
 		m.resources.WithLabelValues(s).Set(0)
 	}
-	reg.MustRegister(m.scans, m.resources)
+	reg.MustRegister(m.scans, m.resources, m.pruned)
 	return m
 }
 
@@ -40,6 +44,13 @@ func (m *Metrics) observeScan(outcome string) {
 		return
 	}
 	m.scans.WithLabelValues(outcome).Inc()
+}
+
+func (m *Metrics) observePruned(n int) {
+	if m == nil || n <= 0 {
+		return
+	}
+	m.pruned.Add(float64(n))
 }
 
 func (m *Metrics) refresh(ctx context.Context, st ScanStore) {

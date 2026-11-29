@@ -141,6 +141,7 @@ func (s *Service) ScanSource(ctx context.Context, row db.DiscoverySource) {
 	defer cancel()
 	results := s.scanRegions(sctx, src)
 	sum, err := Reconcile(sctx, s.Store, s.Creator, src, results, time.Now())
+	s.Metrics.observePruned(sum.Pruned)
 	if err != nil {
 		if sctx.Err() != nil {
 			errText = "scan timed out or was canceled"

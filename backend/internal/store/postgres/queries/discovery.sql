@@ -125,6 +125,17 @@ SET state = sqlc.arg(new_state)
 WHERE source_id = sqlc.arg(source_id) AND id = ANY(sqlc.arg(ids)::uuid[])
   AND state = ANY(sqlc.arg(from_states)::text[]);
 
+-- name: PruneVanishedDiscoveredResources :execrows
+-- Removes stale vanished rows that never had a monitor. Rows that have or had a
+-- monitor (monitor_id or managed_hash set) and ignored rows record user
+-- decisions and are never deleted.
+DELETE FROM discovered_resources
+WHERE source_id = sqlc.arg(source_id)
+  AND state = 'vanished'
+  AND monitor_id IS NULL
+  AND managed_hash IS NULL
+  AND last_seen_at < sqlc.arg(cutoff)::timestamptz;
+
 -- name: CountDiscoveredResourcesBySource :many
 SELECT source_id, state, count(*) AS total
 FROM discovered_resources

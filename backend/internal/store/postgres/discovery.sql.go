@@ -709,6 +709,31 @@ func (q *Queries) ListDiscoverySources(ctx context.Context, arg ListDiscoverySou
 	return items, nil
 }
 
+const pruneVanishedDiscoveredResources = `-- name: PruneVanishedDiscoveredResources :execrows
+DELETE FROM discovered_resources
+WHERE source_id = $1
+  AND state = 'vanished'
+  AND monitor_id IS NULL
+  AND managed_hash IS NULL
+  AND last_seen_at < $2::timestamptz
+`
+
+type PruneVanishedDiscoveredResourcesParams struct {
+	SourceID uuid.UUID `db:"source_id" json:"source_id"`
+	Cutoff   time.Time `db:"cutoff" json:"cutoff"`
+}
+
+// Removes stale vanished rows that never had a monitor. Rows that have or had a
+// monitor (monitor_id or managed_hash set) and ignored rows record user
+// decisions and are never deleted.
+func (q *Queries) PruneVanishedDiscoveredResources(ctx context.Context, arg PruneVanishedDiscoveredResourcesParams) (int64, error) {
+	result, err := q.db.Exec(ctx, pruneVanishedDiscoveredResources, arg.SourceID, arg.Cutoff)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const releaseDiscoveryScanLease = `-- name: ReleaseDiscoveryScanLease :exec
 UPDATE discovery_sources SET scan_locked_until = NULL WHERE id = $1
 `

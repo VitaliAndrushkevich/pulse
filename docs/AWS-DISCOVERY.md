@@ -128,6 +128,12 @@ Rules applied after each scan:
 - **Returned**: a vanished listener that reappears goes back to `monitored` and
   its monitor is resumed, but only if discovery paused it. A monitor you paused
   yourself stays paused.
+- **Pruned**: after a scan in which **every** configured region succeeded, a
+  `vanished` row is deleted when it has no monitor, never had one managed by
+  discovery, and was last seen more than 30 days ago. Rows that have or had a
+  monitor and `ignored` rows are kept (they record your decisions and prevent
+  recreation). A failed or partial scan prunes nothing. Monitors are never
+  touched. The 30 days is fixed (not configurable).
 - **Deleted monitor**: if you delete a discovered monitor, the listener becomes
   `ignored` and is not recreated, also when the listener vanished and returned.
 - **No duplicates**: each monitor carries the tags `aws_discovery_source` and
@@ -159,6 +165,7 @@ listing regions and AWS error codes.
 
 - `pulse_discovery_scans_total{outcome="ok|partial|error"}`
 - `pulse_discovery_resources{state="new|ignored|monitored|vanished"}`
+- `pulse_discovery_resources_pruned_total` (stale vanished rows deleted)
 
 ## Operations
 

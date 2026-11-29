@@ -33,7 +33,13 @@ func TestMetrics(t *testing.T) {
 	if gaugeValue(t, m.resources.WithLabelValues("monitored")) != 3 || gaugeValue(t, m.resources.WithLabelValues("vanished")) != 0 {
 		t.Fatal("gauges not refreshed")
 	}
+	m.observePruned(3)
+	m.observePruned(0)
+	if got := counterValue(t, m.pruned); got != 3 {
+		t.Fatalf("pruned=%v", got)
+	}
 	var nilM *Metrics
+	nilM.observePruned(1)
 	nilM.observeScan("ok")
 	nilM.refresh(context.Background(), st)
 }

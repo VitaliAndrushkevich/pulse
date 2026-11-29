@@ -26,6 +26,7 @@ type Store interface {
 	UpdateMonitorManaged(ctx context.Context, arg db.UpdateMonitorManagedParams) (int64, error)
 	FindDiscoveryMonitor(ctx context.Context, arg db.FindDiscoveryMonitorParams) (db.Monitor, error)
 	SetMonitorStatus(ctx context.Context, arg db.SetMonitorStatusParams) error
+	PruneVanishedDiscoveredResources(ctx context.Context, arg db.PruneVanishedDiscoveredResourcesParams) (int64, error)
 }
 
 // MonitorCreator creates an ordinary monitor (monitorsvc.Creator).
@@ -52,7 +53,13 @@ type Summary struct {
 	Skipped      int
 	CreateErrors int
 	CapReached   bool
+	// Pruned counts stale vanished rows deleted after a fully successful scan.
+	Pruned int
 }
+
+// VanishedRetention is how long a vanished row that never had a monitor is
+// kept (counted from last_seen_at) before a successful scan deletes it.
+const VanishedRetention = 30 * 24 * time.Hour
 
 const (
 	stateNew       = "new"
@@ -252,6 +259,20 @@ func Reconcile(ctx context.Context, st Store, mc MonitorCreator, src Source, res
 			return sum, err
 		}
 		sum.Vanished++
+	}
+
+	// Prune only after a fully successful scan: every configured region
+	// succeeded, so a stale row is not the product of a partial listing.
+	fullScan := allOK
+	for _, region := range src.Regions {
+		fullScan = fullScan && okRegions[region]
+	}
+	if fullScan {
+		n, err := st.PruneVanishedDiscoveredResources(ctx, db.PruneVanishedDiscoveredResourcesParams{SourceID: src.ID, Cutoff: now.Add(-VanishedRetention)})
+		if err != nil {
+			return sum, err
+		}
+		sum.Pruned = int(n)
 	}
 	return sum, nil
 }
