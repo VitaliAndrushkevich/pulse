@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/VitaliAndrushkevich/pulse/internal/crypto"
+	"github.com/VitaliAndrushkevich/pulse/internal/discovery"
 	"github.com/VitaliAndrushkevich/pulse/internal/notification"
 	db "github.com/VitaliAndrushkevich/pulse/internal/store/postgres"
 	"github.com/jackc/pgx/v5"
@@ -175,6 +176,19 @@ func main() {
 			log.Fatalf("aws credential %s: failed to update", row.ID)
 		}
 	}
+	discoveryIDs, err := queries.ListDiscoveryExternalIDsForRotation(ctx)
+	if err != nil {
+		log.Fatal("failed to list discovery external ids")
+	}
+	for _, row := range discoveryIDs {
+		enc, err := discovery.RotateExternalID(row.ExternalIDEnc, oldKey, newKey)
+		if err != nil {
+			log.Fatalf("discovery source %s: %v", row.ID, err)
+		}
+		if err := queries.UpdateDiscoveryExternalIDCiphertext(ctx, db.UpdateDiscoveryExternalIDCiphertextParams{ID: row.ID, ExternalIDEnc: enc}); err != nil {
+			log.Fatalf("discovery source %s: failed to update", row.ID)
+		}
+	}
 	smtpCount := 0
 	smtp, err := queries.GetSMTPSettings(ctx)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
@@ -194,7 +208,7 @@ func main() {
 		}
 		smtpCount = 1
 	}
-	totalRotated := len(secrets) + len(credentials) + len(channels) + smtpCount + len(awsCreds)
+	totalRotated := len(secrets) + len(credentials) + len(channels) + smtpCount + len(awsCreds) + len(discoveryIDs)
 	if totalRotated == 0 {
 		fmt.Println("no secrets or credentials to rotate")
 		return
@@ -208,5 +222,6 @@ func main() {
 	fmt.Printf("\nsuccessfully rotated %d secret(s) and %d credential(s)\n", len(secrets), len(credentials))
 	fmt.Printf("rotated %d notification channel(s) and %d SMTP password(s)\n", len(channels), smtpCount)
 	fmt.Printf("rotated %d AWS credential(s)\n", len(awsCreds))
+	fmt.Printf("rotated %d discovery external id(s)\n", len(discoveryIDs))
 	fmt.Println("update PULSE_SECRET_KEY to the new key value and remove PULSE_SECRET_KEY_NEW")
 }

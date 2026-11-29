@@ -12,6 +12,8 @@ const (
 	defaultMigrationsURI    = "file://migrations"
 	defaultSchedulerWorkers = 50 // dev-friendly default; production deploys should set PULSE_SCHEDULER_WORKERS=200
 	defaultJWTExpiry        = "24h"
+
+	defaultDiscoveryWorkers = 4
 )
 
 // App stores runtime configuration for the Pulse API process.
@@ -32,6 +34,10 @@ type App struct {
 	// AWS SDK default credential chain when no stored credential is selected.
 	// Exactly "true" enables it; default is false.
 	AWSAllowAmbientCredentials bool
+
+	// DiscoveryWorkers (PULSE_DISCOVERY_WORKERS) bounds concurrent ALB/NLB
+	// discovery scans. Valid range 1-32; anything else falls back to 4.
+	DiscoveryWorkers int
 }
 
 // Migrate stores runtime configuration for the migration command.
@@ -56,6 +62,7 @@ func LoadApp() App {
 		ResetAdmin:       strings.EqualFold(getEnv("PULSE_RESET_ADMIN", ""), "true"),
 
 		AWSAllowAmbientCredentials: getEnv("PULSE_AWS_ALLOW_AMBIENT_CREDENTIALS", "") == "true",
+		DiscoveryWorkers:           getEnvIntRange("PULSE_DISCOVERY_WORKERS", defaultDiscoveryWorkers, 1, 32),
 	}
 }
 
@@ -77,6 +84,16 @@ func getEnv(name, fallback string) string {
 func getEnvInt(name string, fallback int) int {
 	if value := os.Getenv(name); value != "" {
 		if n, err := strconv.Atoi(value); err == nil && n > 0 {
+			return n
+		}
+	}
+	return fallback
+}
+
+// getEnvIntRange reads an integer within [min, max]; anything else yields fallback.
+func getEnvIntRange(name string, fallback, min, max int) int {
+	if value := os.Getenv(name); value != "" {
+		if n, err := strconv.Atoi(value); err == nil && n >= min && n <= max {
 			return n
 		}
 	}

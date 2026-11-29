@@ -1307,6 +1307,439 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /discovery-sources:
+    get:
+      operationId: listDiscoverySources
+      summary: List ALB/NLB discovery sources
+      description: >
+        Administrator session (JWT) only, including GET; API tokens get 403 on every
+        `/discovery-sources` route. A discovery source scans AWS load balancer
+        listeners and creates ordinary monitors; it is not a monitor. The STS
+        external id is write-only and never returned (`external_id_configured`).
+      tags: [Discovery]
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Paginated list ordered by case-insensitive name
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DiscoverySourceListResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      operationId: createDiscoverySource
+      summary: Create a discovery source
+      description: >
+        Request body limit 16 KiB (413 PAYLOAD_TOO_LARGE). Unknown fields are
+        rejected. Names are unique case-insensitively (409 NAME_CONFLICT). The
+        referenced AWS credential must exist (400 VALIDATION_ERROR).
+      tags: [Discovery]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DiscoverySourceRequest"
+      responses:
+        "201":
+          description: Source created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DiscoverySource"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          description: NAME_CONFLICT - a source with this name already exists
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "413":
+          description: PAYLOAD_TOO_LARGE - request body exceeds 16 KiB
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /discovery-sources/preview:
+    post:
+      operationId: previewDiscoverySource
+      summary: Dry-run a draft discovery configuration
+      description: >
+        Scans with the draft configuration and returns the listeners found and the
+        monitor each would become. Nothing is stored and no monitor is created.
+        `name` is optional. To reuse the stored external id of an existing source
+        while editing, send `source_id` and omit `external_id` (the stored external id is reused only when `role_arn` is unchanged). 30 second deadline,
+        at most two concurrent previews (429 TEST_BUSY). A failing region is
+        reported in `region_errors` (fixed text and the AWS error code only).
+        At most 1000 listeners are returned (`truncated`).
+      tags: [Discovery]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DiscoverySourceRequest"
+      responses:
+        "200":
+          description: Preview result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DiscoveryPreviewResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "413":
+          description: PAYLOAD_TOO_LARGE - request body exceeds 16 KiB
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: TEST_BUSY - two previews are already in progress
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "502":
+          description: AWS_UNREACHABLE - the preview could not complete
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /discovery-sources/{id}:
+    parameters:
+      - $ref: "#/components/parameters/DiscoverySourceID"
+    get:
+      operationId: getDiscoverySource
+      summary: Get a discovery source
+      tags: [Discovery]
+      responses:
+        "200":
+          description: The source, including resource counts by state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DiscoverySource"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    put:
+      operationId: updateDiscoverySource
+      summary: Replace a discovery source (idempotent)
+      description: >
+        Full replacement of the configuration; omitted optional fields take their
+        defaults. `external_id` omitted keeps the stored value only while `role_arn`
+        is unchanged; changing or removing `role_arn` clears it (an external id is
+        never sent to a different role), and an empty string clears it. 404 when the source does
+        not exist.
+      tags: [Discovery]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DiscoverySourceRequest"
+      responses:
+        "200":
+          description: Source updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DiscoverySource"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: NAME_CONFLICT - another source uses this name
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "413":
+          description: PAYLOAD_TOO_LARGE - request body exceeds 16 KiB
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteDiscoverySource
+      summary: Delete a discovery source
+      description: >
+        Monitors the source created are kept; only the links between them and the
+        source are removed.
+      tags: [Discovery]
+      responses:
+        "204":
+          description: Deleted
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /discovery-sources/{id}/scan:
+    parameters:
+      - $ref: "#/components/parameters/DiscoverySourceID"
+    post:
+      operationId: scanDiscoverySource
+      summary: Start a scan now
+      description: >
+        Queues a scan on the bounded worker pool and returns immediately. Poll the
+        source for `last_scan_at`, `last_scan_status` and `scanning`.
+      tags: [Discovery]
+      responses:
+        "202":
+          description: Scan started
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status:
+                    type: string
+                    enum: [started]
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: SCAN_IN_PROGRESS - a scan of this source is already running
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: SCAN_BUSY - every scan worker is busy; nothing was started
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: SERVICE_UNAVAILABLE - the discovery scanner is not running
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /discovery-sources/{id}/test:
+    parameters:
+      - $ref: "#/components/parameters/DiscoverySourceID"
+    post:
+      operationId: testDiscoverySource
+      summary: Verify the credential and role with sts:GetCallerIdentity
+      description: >
+        Uses the stored credential, assuming `role_arn` (with the stored external
+        id) when set, in the first configured region. 10 second deadline, at most
+        four concurrent tests (429 TEST_BUSY).
+      tags: [Discovery]
+      responses:
+        "200":
+          description: Access works; `account_id` is the account of the effective identity
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AWSCredentialTestResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          description: AWS_AUTH_FAILED - AWS rejected the credential or role
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: TEST_BUSY - four tests are already in progress
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "502":
+          description: AWS_UNREACHABLE - AWS could not be reached
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /discovery-sources/{id}/resources:
+    parameters:
+      - $ref: "#/components/parameters/DiscoverySourceID"
+    get:
+      operationId: listDiscoveredResources
+      summary: List discovered listeners of a source
+      tags: [Discovery]
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
+        - name: state
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [new, ignored, monitored, vanished]
+      responses:
+        "200":
+          description: Paginated resources
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DiscoveredResourceListResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /discovery-sources/{id}/resources/import:
+    parameters:
+      - $ref: "#/components/parameters/DiscoverySourceID"
+    post:
+      operationId: importDiscoveredResources
+      summary: Create monitors for chosen resources
+      description: >
+        Up to 100 ids. Resources in state `new` or `ignored` become monitors;
+        others are reported in `skipped` with a reason. The source `max_monitors`
+        cap applies. The import holds the source scan lease: 409 SCAN_IN_PROGRESS
+        when a scan or another import is running.
+      tags: [Discovery]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DiscoveryResourceIDs"
+      responses:
+        "200":
+          description: Outcome per resource
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DiscoveryImportResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: SCAN_IN_PROGRESS - a scan or another import of this source is running
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "413":
+          description: PAYLOAD_TOO_LARGE - request body exceeds 16 KiB
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /discovery-sources/{id}/resources/ignore:
+    parameters:
+      - $ref: "#/components/parameters/DiscoverySourceID"
+    post:
+      operationId: ignoreDiscoveredResources
+      summary: Ignore resources
+      description: Moves resources in state `new` to `ignored`; other states are left unchanged.
+      tags: [Discovery]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DiscoveryResourceIDs"
+      responses:
+        "200":
+          description: Number of resources changed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DiscoveryUpdatedResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /discovery-sources/{id}/resources/unignore:
+    parameters:
+      - $ref: "#/components/parameters/DiscoverySourceID"
+    post:
+      operationId: unignoreDiscoveredResources
+      summary: Stop ignoring resources
+      description: Moves resources in state `ignored` back to `new`; other states are left unchanged.
+      tags: [Discovery]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DiscoveryResourceIDs"
+      responses:
+        "200":
+          description: Number of resources changed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DiscoveryUpdatedResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
   /dashboard/summary:
     get:
       operationId: getDashboardSummary
@@ -2378,6 +2811,14 @@ components:
       schema:
         type: string
         format: uuid
+    DiscoverySourceID:
+      name: id
+      in: path
+      required: true
+      description: Discovery source UUID
+      schema:
+        type: string
+        format: uuid
     TokenID:
       name: id
       in: path
@@ -2605,6 +3046,441 @@ components:
           type: string
         arn:
           type: string
+    DiscoveryTagFilter:
+      type: object
+      required: [key]
+      properties:
+        key:
+          type: string
+          minLength: 1
+          maxLength: 128
+        values:
+          type: array
+          maxItems: 20
+          items:
+            type: string
+            maxLength: 256
+          description: Empty or omitted means "the tag key exists"
+    DiscoveryMonitorTemplate:
+      type: object
+      additionalProperties: false
+      properties:
+        interval_seconds:
+          type: integer
+          minimum: 1
+          maximum: 86400
+          default: 60
+        timeout_seconds:
+          type: integer
+          minimum: 1
+          maximum: 300
+          default: 10
+          description: Must not exceed interval_seconds
+        http_path:
+          type: string
+          default: "/"
+          description: Absolute path for ALB (HTTP/HTTPS) monitors
+        use_target_group_health_path:
+          type: boolean
+          default: true
+          description: Use the health check path of the listener's target group when it has one
+        expected_statuses:
+          type: array
+          items:
+            type: integer
+            minimum: 100
+            maximum: 599
+        skip_tls_verify:
+          type: boolean
+          default: false
+          description: >
+            Disables TLS certificate verification on the created HTTP monitors.
+            Weakens security; enable only for self-signed or private certificates.
+        follow_redirects:
+          type: boolean
+          default: false
+    DiscoverySourceRequest:
+      type: object
+      required: [mode, aws_credential_id, regions]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Required except for preview; unique case-insensitively
+        source_id:
+          type: string
+          format: uuid
+          description: Preview only. Reuse the stored external id of this source when external_id is omitted
+        enabled:
+          type: boolean
+          default: true
+        mode:
+          type: string
+          enum: [auto, manual]
+          description: auto creates monitors for new listeners; manual only lists them
+        aws_credential_id:
+          type: string
+          format: uuid
+        role_arn:
+          type: string
+          nullable: true
+          pattern: '^arn:aws(-cn|-us-gov)?:iam::\d{12}:role/[\w+=,.@/-]{1,512}$'
+          description: Role to assume with the stored credential (session name pulse-discovery, 15 minutes)
+        external_id:
+          type: string
+          minLength: 0
+          maxLength: 1224
+          writeOnly: true
+          description: >
+            Write-only STS external id (2-1224 characters from [A-Za-z0-9_+=,.@:/-]),
+            only with role_arn. Omitted on update keeps the stored value; an empty
+            string clears it.
+        regions:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            type: string
+            pattern: '^[a-z]{2}(-[a-z]+)+-\d$'
+        lb_types:
+          type: array
+          items:
+            type: string
+            enum: [application, network]
+          default: [application, network]
+        schemes:
+          type: array
+          items:
+            type: string
+            enum: [internet-facing, internal]
+          default: [internet-facing]
+        include_tags:
+          type: array
+          maxItems: 10
+          items:
+            $ref: "#/components/schemas/DiscoveryTagFilter"
+          description: AND across items, OR within an item's values
+        exclude_tags:
+          type: array
+          maxItems: 10
+          items:
+            $ref: "#/components/schemas/DiscoveryTagFilter"
+          description: Load balancers tagged pulse:ignore=true are always excluded
+        scan_interval_seconds:
+          type: integer
+          minimum: 900
+          maximum: 86400
+          default: 3600
+        max_monitors:
+          type: integer
+          minimum: 1
+          maximum: 1000
+          default: 100
+        monitor_template:
+          $ref: "#/components/schemas/DiscoveryMonitorTemplate"
+        allow_host_tag:
+          type: boolean
+          default: false
+          description: >
+            Honour the `pulse:host` load balancer tag. Off by default because anyone
+            who can tag a load balancer could otherwise make Pulse probe a hostname
+            of their choosing. Even when on, single-label names, `localhost`, IP
+            literals, names over 253 characters and the suffixes `.local`,
+            `.localhost`, `.internal`, `.svc`, `.cluster.local`, `.lan`,
+            `.home.arpa` and `.corp` are rejected. Omitted on update means false.
+    DiscoverySource:
+      type: object
+      required: [id, name, enabled, mode, aws_credential_id, external_id_configured, regions, lb_types, schemes, include_tags, exclude_tags, scan_interval_seconds, max_monitors, monitor_template, allow_host_tag, resource_counts, scanning, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        enabled:
+          type: boolean
+        mode:
+          type: string
+          enum: [auto, manual]
+        aws_credential_id:
+          type: string
+          format: uuid
+        role_arn:
+          type: string
+          nullable: true
+        external_id_configured:
+          type: boolean
+          description: The external id itself is never returned
+        regions:
+          type: array
+          items:
+            type: string
+        lb_types:
+          type: array
+          items:
+            type: string
+        schemes:
+          type: array
+          items:
+            type: string
+        include_tags:
+          type: array
+          items:
+            $ref: "#/components/schemas/DiscoveryTagFilter"
+        exclude_tags:
+          type: array
+          items:
+            $ref: "#/components/schemas/DiscoveryTagFilter"
+        scan_interval_seconds:
+          type: integer
+        max_monitors:
+          type: integer
+        monitor_template:
+          $ref: "#/components/schemas/DiscoveryMonitorTemplate"
+        allow_host_tag:
+          type: boolean
+          description: Whether the pulse:host load balancer tag is honoured
+        resource_counts:
+          type: object
+          required: [new, ignored, monitored, vanished]
+          properties:
+            new:
+              type: integer
+              format: int64
+            ignored:
+              type: integer
+              format: int64
+            monitored:
+              type: integer
+              format: int64
+            vanished:
+              type: integer
+              format: int64
+        scanning:
+          type: boolean
+          description: A scan currently holds the source lease
+        last_scan_at:
+          type: string
+          format: date-time
+          nullable: true
+        last_scan_status:
+          type: string
+          nullable: true
+          enum: [ok, partial, error]
+        last_scan_error:
+          type: string
+          nullable: true
+          description: Fixed text plus AWS error codes per region; never raw AWS messages
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    DiscoverySourceListResponse:
+      type: object
+      required: [data, total, page, limit, total_pages]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/DiscoverySource"
+        total:
+          type: integer
+          format: int64
+        page:
+          type: integer
+        limit:
+          type: integer
+        total_pages:
+          type: integer
+    DiscoveredResource:
+      type: object
+      required: [id, source_id, account_id, region, lb_arn, lb_name, lb_type, scheme, dns_name, listener_arn, protocol, port, tags, state, paused_by_discovery, first_seen_at, last_seen_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        source_id:
+          type: string
+          format: uuid
+        account_id:
+          type: string
+        region:
+          type: string
+        lb_arn:
+          type: string
+        lb_name:
+          type: string
+        lb_type:
+          type: string
+          enum: [application, network]
+        scheme:
+          type: string
+        dns_name:
+          type: string
+        listener_arn:
+          type: string
+        protocol:
+          type: string
+        port:
+          type: integer
+        host:
+          type: string
+          nullable: true
+          description: From the pulse:host load balancer tag
+        health_path:
+          type: string
+          nullable: true
+        tags:
+          type: object
+          additionalProperties:
+            type: string
+        state:
+          type: string
+          enum: [new, ignored, monitored, vanished]
+        monitor_id:
+          type: string
+          format: uuid
+          nullable: true
+        paused_by_discovery:
+          type: boolean
+        first_seen_at:
+          type: string
+          format: date-time
+        last_seen_at:
+          type: string
+          format: date-time
+    DiscoveredResourceListResponse:
+      type: object
+      required: [data, total, page, limit, total_pages]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/DiscoveredResource"
+        total:
+          type: integer
+          format: int64
+        page:
+          type: integer
+        limit:
+          type: integer
+        total_pages:
+          type: integer
+    DiscoveryResourceIDs:
+      type: object
+      required: [resource_ids]
+      properties:
+        resource_ids:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            type: string
+            format: uuid
+    DiscoveryUpdatedResult:
+      type: object
+      required: [updated]
+      properties:
+        updated:
+          type: integer
+          format: int64
+    DiscoveryImportResult:
+      type: object
+      required: [created, skipped]
+      properties:
+        created:
+          type: array
+          items:
+            type: object
+            required: [resource_id, monitor_id]
+            properties:
+              resource_id:
+                type: string
+                format: uuid
+              monitor_id:
+                type: string
+                format: uuid
+        skipped:
+          type: array
+          items:
+            type: object
+            required: [resource_id, reason]
+            properties:
+              resource_id:
+                type: string
+                format: uuid
+              reason:
+                type: string
+    DiscoveryPreviewResult:
+      type: object
+      required: [resources, region_errors, truncated]
+      properties:
+        resources:
+          type: array
+          items:
+            type: object
+            required: [account_id, region, lb_arn, lb_name, lb_type, scheme, dns_name, listener_arn, protocol, port, tags]
+            properties:
+              account_id:
+                type: string
+              region:
+                type: string
+              lb_arn:
+                type: string
+              lb_name:
+                type: string
+              lb_type:
+                type: string
+              scheme:
+                type: string
+              dns_name:
+                type: string
+              listener_arn:
+                type: string
+              protocol:
+                type: string
+              port:
+                type: integer
+              host:
+                type: string
+                nullable: true
+              health_path:
+                type: string
+                nullable: true
+              tags:
+                type: object
+                additionalProperties:
+                  type: string
+              monitor:
+                nullable: true
+                description: The monitor this listener would become; null when it cannot be mapped
+                type: object
+                properties:
+                  name:
+                    type: string
+                  type:
+                    type: string
+                  target:
+                    type: string
+                  interval_seconds:
+                    type: integer
+                  timeout_seconds:
+                    type: integer
+        region_errors:
+          type: array
+          items:
+            type: object
+            required: [region, error]
+            properties:
+              region:
+                type: string
+              error:
+                type: string
+        truncated:
+          type: boolean
     ErrorResponse:
       type: object
       required: [error]
@@ -2618,12 +3494,15 @@ components:
               description: >
                 Machine-readable error code. Known codes include:
                 VALIDATION_ERROR - general field validation failure;
-                TEST_BUSY - notification or AWS credential test concurrency limit reached;
-                NAME_CONFLICT - an AWS credential with this name already exists;
+                TEST_BUSY - notification, AWS credential, discovery test or discovery preview concurrency limit reached;
+                NAME_CONFLICT - an AWS credential or discovery source with this name already exists;
                 CREDENTIAL_IN_USE - AWS credential is still referenced and cannot be deleted;
                 PAYLOAD_TOO_LARGE - request body exceeds the endpoint limit;
                 AWS_AUTH_FAILED - AWS rejected the stored credential (422);
                 AWS_UNREACHABLE - AWS could not be reached (502);
+                SCAN_IN_PROGRESS - a scan or import of the discovery source is already running (409);
+                SCAN_BUSY - every discovery scan worker is busy (429);
+                SERVICE_UNAVAILABLE - the discovery scanner is not running (503);
                 FORBIDDEN - administrator role or a user session is required;
                 PASSWORD_CHANGE_REQUIRED - replace temporary password before accessing the application;
                 EMAIL_EXISTS - email already belongs to an account;

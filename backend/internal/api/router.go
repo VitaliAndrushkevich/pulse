@@ -16,6 +16,7 @@ import (
 
 	"github.com/VitaliAndrushkevich/pulse/internal/api/handlers"
 	"github.com/VitaliAndrushkevich/pulse/internal/api/middleware"
+	"github.com/VitaliAndrushkevich/pulse/internal/discovery"
 	"github.com/VitaliAndrushkevich/pulse/internal/frontend"
 	"github.com/VitaliAndrushkevich/pulse/internal/heartbeat"
 	"github.com/VitaliAndrushkevich/pulse/internal/hub"
@@ -52,6 +53,11 @@ type Deps struct {
 	HeartbeatStateClear  handlers.HeartbeatStateClearer // notification dedup state clearer (StateTracker)
 	PingDispatcher       handlers.PingDispatcher        // heartbeat ping notification seam (Phase 4)
 	HeartbeatEventWriter timescale.HeartbeatEventWriter // heartbeat timeline event writer (may be nil)
+
+	// ALB/NLB discovery. When DiscoveryEngine is nil the discovery routes are
+	// not registered at all (fail closed).
+	DiscoveryEngine  handlers.DiscoveryService
+	DiscoveryCreator discovery.MonitorCreator
 }
 
 func NewRouter(deps Deps) *gin.Engine {
@@ -138,6 +144,11 @@ func NewRouter(deps Deps) *gin.Engine {
 
 	// AWS credentials (admin-only, including GET; see authorizeRequest).
 	handlers.NewAWSCredentialHandler(deps.Queries, deps.SecretKey).Register(protected)
+
+	// ALB/NLB discovery sources (admin session only; see authorizeRequest).
+	if deps.DiscoveryEngine != nil {
+		handlers.NewDiscoveryHandler(deps.Queries, deps.DiscoveryEngine, deps.DiscoveryCreator, deps.SecretKey).Register(protected)
+	}
 
 	// Monitor stats — uptime percentages + SSL info (Kuma-style details).
 	monitorStatsHandler := handlers.NewMonitorStatsHandler(deps.Queries)
@@ -336,6 +347,12 @@ func authorizeRequest() gin.HandlerFunc {
 			forbidden(c, "FORBIDDEN", "AWS credentials can only be managed from an admin session")
 			return
 		}
+		// Discovery sources hold role/external-id configuration and trigger AWS
+		// calls: admin browser session only, never API tokens.
+		if isDiscoveryPath(path) && c.GetString("auth_type") != "jwt" {
+			forbidden(c, "FORBIDDEN", "discovery sources can only be managed from an admin session")
+			return
+		}
 		if !allowed(c.GetString("role"), c.Request.Method, path, c.GetString("auth_type")) {
 			forbidden(c, "FORBIDDEN", "insufficient permissions for this action")
 			return
@@ -354,7 +371,7 @@ const (
 // allowed is the single authorization policy for protected routes.
 //   - Own API tokens (/tokens): every known role; creating one needs a session
 //     (JWT) so a leaked API token cannot mint more tokens.
-//   - Admin resources (users, notification channels/SMTP, credentials): admin only.
+//   - Admin resources (users, notification channels/SMTP, credentials, AWS keys, discovery sources): admin only.
 //   - Everything else: reads for every known role, writes for admin and read_write.
 func allowed(role, method, path, authType string) bool {
 	switch role {
@@ -373,6 +390,7 @@ func allowed(role, method, path, authType string) bool {
 	if strings.HasPrefix(path, "/api/v1/users") ||
 		strings.HasPrefix(path, "/api/v1/notifications") ||
 		isAWSCredentialsPath(path) ||
+		isDiscoveryPath(path) ||
 		strings.Contains(path, "/credentials") {
 		return role == roleAdmin
 	}
@@ -387,6 +405,13 @@ func allowed(role, method, path, authType string) bool {
 // is not treated as part of it.
 func isAWSCredentialsPath(path string) bool {
 	const prefix = "/api/v1/aws-credentials"
+	return path == prefix || strings.HasPrefix(path, prefix+"/")
+}
+
+// isDiscoveryPath reports whether path is the discovery source API or one of
+// its sub-resources (whole path segments only).
+func isDiscoveryPath(path string) bool {
+	const prefix = "/api/v1/discovery-sources"
 	return path == prefix || strings.HasPrefix(path, prefix+"/")
 }
 

@@ -123,6 +123,7 @@ On first launch you'll be guided through initial setup to create your admin acco
 | `PULSE_DEV` | Enable dev mode (Swagger UI, debug logging) | `false` |
 | `PULSE_SCHEDULER_WORKERS` | Number of concurrent check workers | `200` |
 | `PULSE_HEARTBEAT_WORKERS` | Number of concurrent heartbeat missed-run sweep workers | `50` |
+| `PULSE_DISCOVERY_WORKERS` | Concurrent ALB/NLB discovery scans (1-32; other values fall back to the default) | `4` |
 | `PULSE_SECRET_KEY` | AES-256-GCM key for secrets at rest (base64, 32 bytes) | **required** |
 | `PULSE_JWT_SECRET` | Secret for signing JWT tokens | **required** |
 | `PULSE_JWT_EXPIRY` | JWT token expiry duration (Go duration) | `24h` |

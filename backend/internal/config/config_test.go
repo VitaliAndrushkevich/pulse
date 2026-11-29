@@ -18,3 +18,13 @@ func TestAWSAmbientCredentialsDefaultsFalse(t *testing.T) {
 		t.Fatal("true must enable")
 	}
 }
+
+func TestDiscoveryWorkers(t *testing.T) {
+	cases := map[string]int{"": 4, "1": 1, "8": 8, "32": 32, "0": 4, "-3": 4, "33": 4, "abc": 4, "999999": 4}
+	for in, want := range cases {
+		t.Setenv("PULSE_DISCOVERY_WORKERS", in)
+		if got := LoadApp().DiscoveryWorkers; got != want {
+			t.Errorf("%q: got %d want %d", in, got, want)
+		}
+	}
+}

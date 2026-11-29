@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/VitaliAndrushkevich/pulse/internal/hub"
+	"github.com/VitaliAndrushkevich/pulse/internal/monitorsvc"
 	db "github.com/VitaliAndrushkevich/pulse/internal/store/postgres"
 	"github.com/VitaliAndrushkevich/pulse/internal/tags"
 	"github.com/VitaliAndrushkevich/pulse/internal/target"
@@ -24,11 +25,12 @@ type MonitorHandler struct {
 	queries *db.Queries
 	pool    *pgxpool.Pool
 	hub     *hub.Hub // WebSocket broadcast hub (may be nil)
+	creator *monitorsvc.Creator
 }
 
 // NewMonitorHandler creates a handler with the given query layer, connection pool, and WebSocket hub.
 func NewMonitorHandler(queries *db.Queries, pool *pgxpool.Pool, wsHub *hub.Hub) *MonitorHandler {
-	return &MonitorHandler{queries: queries, pool: pool, hub: wsHub}
+	return &MonitorHandler{queries: queries, pool: pool, hub: wsHub, creator: monitorsvc.NewCreator(pool, queries, wsHub)}
 }
 
 // --- Request/Response types ---
@@ -157,77 +159,40 @@ func (h *MonitorHandler) Create(c *gin.Context) {
 		return
 	}
 
-	ctx := c.Request.Context()
-
-	// Use a transaction to persist the monitor and its tags atomically.
-	tx, err := h.pool.Begin(ctx)
-	if err != nil {
-		apiError(c, http.StatusInternalServerError, "DB_ERROR", "failed to begin transaction")
-		return
-	}
-	defer tx.Rollback(ctx) //nolint:errcheck
-
-	qtx := h.queries.WithTx(tx)
-
-	m, err := qtx.CreateMonitor(ctx, db.CreateMonitorParams{
-		Name:                 req.Name,
-		Type:                 req.Type,
-		Target:               req.Target,
-		IntervalSeconds:      interval,
-		TimeoutSeconds:       timeout,
-		Status:               status,
-		State:                "unknown",
-		Settings:             settings,
-		HistoryRetentionDays: retentionDays,
+	// The shared creation path persists the monitor and its tags atomically and
+	// broadcasts the tag change; ALB/NLB discovery uses the same function.
+	res, err := h.creator.Create(c.Request.Context(), monitorsvc.Input{
+		Name:            req.Name,
+		Type:            req.Type,
+		Target:          req.Target,
+		IntervalSeconds: interval,
+		TimeoutSeconds:  timeout,
+		Status:          status,
+		Settings:        settings,
+		Tags:            req.Tags,
+		RetentionDays:   retentionDays,
 	})
 	if err != nil {
+		var stageErr *monitorsvc.StageError
 		var pgErr *pgconn.PgError
-		if errors.As(err, &pgErr) && pgErr.Code == "23514" {
+		switch {
+		case errors.As(err, &stageErr) && stageErr.Stage == monitorsvc.StageBegin:
+			apiError(c, http.StatusInternalServerError, "DB_ERROR", "failed to begin transaction")
+		case errors.As(err, &stageErr) && stageErr.Stage == monitorsvc.StageCreate && errors.As(err, &pgErr) && pgErr.Code == "23514":
 			// CHECK constraint violated: commonly caused by DB enum/check not
 			// including the new type (e.g., http3) because migrations weren't applied.
 			apiError(c, http.StatusBadRequest, "VALIDATION_ERROR", "type must be one of: http, http3, tcp, udp, websocket, grpc, dns, icmp, smtp, quic (ensure database migrations are applied)")
-			return
-		}
-		apiError(c, http.StatusInternalServerError, "DB_ERROR", "failed to create monitor")
-		return
-	}
-
-	// Persist tags within the same transaction.
-	if len(req.Tags) > 0 {
-		if err := qtx.DeleteMonitorTags(ctx, m.ID); err != nil {
+		case errors.As(err, &stageErr) && stageErr.Stage == monitorsvc.StageTags:
 			apiError(c, http.StatusInternalServerError, "DB_ERROR", "failed to set monitor tags")
-			return
+		case errors.As(err, &stageErr) && stageErr.Stage == monitorsvc.StageCommit:
+			apiError(c, http.StatusInternalServerError, "DB_ERROR", "failed to commit transaction")
+		default:
+			apiError(c, http.StatusInternalServerError, "DB_ERROR", "failed to create monitor")
 		}
-		for _, tag := range req.Tags {
-			if err := qtx.InsertMonitorTag(ctx, db.InsertMonitorTagParams{
-				MonitorID: m.ID,
-				Key:       tag.Key,
-				Value:     tag.Value,
-			}); err != nil {
-				apiError(c, http.StatusInternalServerError, "DB_ERROR", "failed to set monitor tags")
-				return
-			}
-		}
-	}
-
-	if err := tx.Commit(ctx); err != nil {
-		apiError(c, http.StatusInternalServerError, "DB_ERROR", "failed to commit transaction")
 		return
 	}
 
-	// Fetch persisted tags to include in response.
-	monitorTags, err := h.queries.ListTagsByMonitor(ctx, m.ID)
-	if err != nil {
-		// Monitor was created successfully; return without tags rather than failing.
-		monitorTags = []db.MonitorTag{}
-	}
-
-	// Broadcast tag change notification via WebSocket if tags were provided.
-	if h.hub != nil && len(req.Tags) > 0 {
-		h.hub.Broadcast(hub.NewMonitorTagsChangedMessage(m.ID.String(), toHubTagInfo(monitorTags)))
-	}
-
-	c.JSON(http.StatusCreated, toMonitorResponseWithTags(m, monitorTags))
+	c.JSON(http.StatusCreated, toMonitorResponseWithTags(res.Monitor, res.Tags))
 }
 
 // List handles GET /monitors with pagination and optional type/tag filters.
