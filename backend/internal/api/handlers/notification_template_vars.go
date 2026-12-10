@@ -67,6 +67,12 @@ var templateVariablesData = templateVariablesResponse{
 					Example:     "5m30s",
 				},
 				{
+					Name:        "Incident.Cause",
+					Type:        "string",
+					Description: "What the failing check reported (may be empty)",
+					Example:     "connection refused",
+				},
+				{
 					Name:        "Incident.ID",
 					Type:        "uuid.UUID",
 					Description: "Unique incident identifier",

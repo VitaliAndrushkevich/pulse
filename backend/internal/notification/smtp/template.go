@@ -49,6 +49,7 @@ type emailTemplateData struct {
 	HasIncident      bool   // true when incident data is present (non-zero UUID)
 	IncidentID       string
 	StartedAt        string
+	Cause            string // empty hides the row
 	Duration         string
 	Timestamp        string
 	StatusColor      string
@@ -80,6 +81,7 @@ func RenderEmail(data notification.TemplateData) (string, error) {
 		HasIncident:      hasIncident,
 		IncidentID:       data.Incident.ID.String(),
 		StartedAt:        data.Incident.StartedAt.Format(time.RFC3339),
+		Cause:            data.Incident.Cause,
 		Duration:         formatDuration(data.Incident.Duration),
 		Timestamp:        data.Timestamp.Format(time.RFC3339),
 		StatusColor:      statusColor(data.Status),
@@ -255,6 +257,16 @@ const emailHTMLTemplate = `<!DOCTYPE html>
 <span style="font-size:14px;color:#1e293b;">{{.StartedAt}}</span>
 </td>
 </tr>
+{{if .Cause}}
+<tr>
+<td style="padding:12px 16px;background-color:#f8fafc;border-bottom:1px solid #e2e8f0;width:140px;">
+<span style="font-size:13px;font-weight:500;color:#64748b;">Reason</span>
+</td>
+<td style="padding:12px 16px;border-bottom:1px solid #e2e8f0;">
+<span style="font-size:14px;color:#1e293b;">{{.Cause}}</span>
+</td>
+</tr>
+{{end}}
 <tr>
 <td style="padding:12px 16px;background-color:#f8fafc;width:140px;">
 <span style="font-size:13px;font-weight:500;color:#64748b;">Duration</span>

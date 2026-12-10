@@ -1,6 +1,7 @@
 package notification
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -24,5 +25,19 @@ func TestIncidentData(t *testing.T) {
 
 	if got := incidentData(db.Incident{StartedAt: at.Add(time.Hour)}, at).Duration; got != 0 {
 		t.Errorf("negative duration must clamp to 0, got %v", got)
+	}
+}
+
+func TestCleanCause(t *testing.T) {
+	if got := cleanCause(nil); got != "" {
+		t.Errorf("nil cause: got %q", got)
+	}
+	multi := "dial tcp:\n\tconnection   refused"
+	if got := cleanCause(&multi); got != "dial tcp: connection refused" {
+		t.Errorf("whitespace not collapsed: %q", got)
+	}
+	long := strings.Repeat("x", 500)
+	if got := []rune(cleanCause(&long)); len(got) != 200 {
+		t.Errorf("want 200 runes, got %d", len(got))
 	}
 }

@@ -431,7 +431,20 @@ func incidentData(incident db.Incident, at time.Time) IncidentData {
 		ID:        incident.ID,
 		StartedAt: incident.StartedAt,
 		Duration:  max(end.Sub(incident.StartedAt), 0),
+		Cause:     cleanCause(incident.Cause),
 	}
+}
+
+// cleanCause makes a checker error safe for one-line notification text.
+func cleanCause(cause *string) string {
+	if cause == nil {
+		return ""
+	}
+	s := strings.Join(strings.Fields(*cause), " ")
+	if r := []rune(s); len(r) > 200 {
+		s = string(r[:199]) + "…"
+	}
+	return s
 }
 
 // isNativeChannelType reports whether a channel type is delivered by the native provider.

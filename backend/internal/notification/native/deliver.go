@@ -231,6 +231,9 @@ func message(data notification.TemplateData) string {
 	if data.Monitor.Target != "" {
 		result += "\nTarget: " + truncate(data.Monitor.Target, 512)
 	}
+	if data.Status == "down" && data.Incident.Cause != "" {
+		result += "\nReason: " + data.Incident.Cause
+	}
 	// A failed check has no meaningful response time.
 	if kind == "Monitor" && data.Status != "down" {
 		result += fmt.Sprintf("\nResponse: %d ms", data.ResponseTime)

@@ -66,8 +66,8 @@ func TestTemplateVariables_ReturnsAllVariables(t *testing.T) {
 	if !ok {
 		t.Fatal("missing 'Incident' group")
 	}
-	if len(incidentGroup.Variables) != 3 {
-		t.Errorf("expected 3 Incident variables, got %d", len(incidentGroup.Variables))
+	if len(incidentGroup.Variables) != 4 {
+		t.Errorf("expected 4 Incident variables, got %d", len(incidentGroup.Variables))
 	}
 
 	// Check top-level group (empty string name).
@@ -146,6 +146,7 @@ func TestTemplateVariables_SpecificVariables(t *testing.T) {
 		"Incident.StartedAt",
 		"Incident.Duration",
 		"Incident.ID",
+		"Incident.Cause",
 		"Timestamp",
 	}
 

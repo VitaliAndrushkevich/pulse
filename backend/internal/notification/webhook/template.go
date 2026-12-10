@@ -23,6 +23,7 @@ var knownTemplateVars = map[string]bool{
 	"Incident.StartedAt": true,
 	"Incident.Duration": true,
 	"Incident.ID":       true,
+	"Incident.Cause":    true,
 	"Timestamp":         true,
 	"BaseURL":           true,
 }

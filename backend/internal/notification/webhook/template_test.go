@@ -111,7 +111,7 @@ func TestIsKnownTemplateVar(t *testing.T) {
 	knownVars := []string{
 		"Monitor.ID", "Monitor.Name", "Monitor.URL", "Monitor.Target",
 		"Status", "PreviousStatus", "ResponseTime",
-		"Incident.StartedAt", "Incident.Duration", "Incident.ID",
+		"Incident.StartedAt", "Incident.Duration", "Incident.ID", "Incident.Cause",
 		"Timestamp", "BaseURL",
 	}
 	for _, v := range knownVars {

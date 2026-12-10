@@ -236,3 +236,18 @@ func TestHumanDuration(t *testing.T) {
 		}
 	}
 }
+
+func TestMessageShowsReasonOnlyWhenDown(t *testing.T) {
+	data := notification.TemplateData{
+		Monitor:  notification.MonitorData{Name: "m"},
+		Status:   "down",
+		Incident: notification.IncidentData{Cause: "HTTP 502 Bad Gateway"},
+	}
+	if !strings.Contains(message(data), "Reason: HTTP 502 Bad Gateway") {
+		t.Error("down message must show the reason")
+	}
+	data.Status = "up"
+	if strings.Contains(message(data), "Reason:") {
+		t.Error("up message must not show the reason")
+	}
+}
