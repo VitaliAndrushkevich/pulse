@@ -50,6 +50,7 @@ type Scheduler struct {
 	encryptionKey []byte                   // AES-256-GCM key for credential decryption
 	wakeupCh      chan struct{}            // signals immediate re-poll (from LISTEN/NOTIFY)
 	stopOnce      sync.Once
+	inflight      sync.Map // monitor ID -> struct{}: checks queued or running, so overlapping polls skip them
 }
 
 // NewScheduler creates a scheduler with the given configuration and dependencies.
@@ -229,8 +230,13 @@ func (s *Scheduler) poll(ctx context.Context, jobs chan<- monitorJob) {
 	}
 
 	for _, job := range monitorJobs {
+		// A slow check must not be queued again by the next tick: next_check_at moves only after it ends.
+		if _, busy := s.inflight.LoadOrStore(job.monitor.ID, struct{}{}); busy {
+			continue
+		}
 		select {
 		case <-ctx.Done():
+			s.inflight.Delete(job.monitor.ID)
 			return
 		case jobs <- job:
 		}
@@ -244,6 +250,7 @@ func (s *Scheduler) worker(ctx context.Context, jobs <-chan monitorJob) {
 			return
 		}
 		s.executeCheck(ctx, job.monitor, job.tags)
+		s.inflight.Delete(job.monitor.ID)
 	}
 }
 
@@ -417,6 +424,7 @@ func (s *Scheduler) dispatchNotifications(ctx context.Context, m db.Monitor, res
 		State:               result.State,
 		PreviousState:       m.State,
 		ResponseTimeMs:      result.LatencyMs,
+		CheckedAt:           result.CheckedAt,
 		SSLDaysRemaining:    result.SSLDaysRemaining,
 		ConsecutiveFailures: consecFailures,
 	}
@@ -468,7 +476,7 @@ func (s *Scheduler) recordFailure(ctx context.Context, m db.Monitor, errMsg stri
 
 	// Create incident on state transition to "down".
 	if m.State != "down" {
-		if _, err := s.queries.CreateIncident(ctx, db.CreateIncidentParams{
+		if err := s.queries.CreateIncident(ctx, db.CreateIncidentParams{
 			MonitorID: m.ID,
 			StartedAt: now,
 			Cause:     &errMsg,
@@ -502,7 +510,7 @@ func (s *Scheduler) manageIncidentLifecycle(ctx context.Context, m db.Monitor, r
 	// Transition to "down" — open a new incident (if none already open).
 	if newState == "down" && prevState != "down" {
 		cause := strPtr(result.Error)
-		if _, err := s.queries.CreateIncident(ctx, db.CreateIncidentParams{
+		if err := s.queries.CreateIncident(ctx, db.CreateIncidentParams{
 			MonitorID: m.ID,
 			StartedAt: result.CheckedAt,
 			Cause:     cause,
@@ -524,7 +532,7 @@ func (s *Scheduler) manageIncidentLifecycle(ctx context.Context, m db.Monitor, r
 				startedAt = m.LastCheckedAt.Time
 			}
 			cause := strPtr(result.Error)
-			if _, err := s.queries.CreateIncident(ctx, db.CreateIncidentParams{
+			if err := s.queries.CreateIncident(ctx, db.CreateIncidentParams{
 				MonitorID: m.ID,
 				StartedAt: startedAt,
 				Cause:     cause,

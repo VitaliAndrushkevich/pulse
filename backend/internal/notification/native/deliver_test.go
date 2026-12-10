@@ -195,3 +195,44 @@ func TestRequestCancellation(t *testing.T) {
 		t.Fatal("expected cancellation")
 	}
 }
+
+func TestMessageDownAndUp(t *testing.T) {
+	start := time.Date(2026, 12, 8, 23, 0, 0, 0, time.UTC)
+	data := notification.TemplateData{
+		Monitor:      notification.MonitorData{Name: "Verdaccio", Target: "https://x/health"},
+		Status:       "down",
+		TriggerType:  "monitor_down",
+		ResponseTime: 4096,
+		Incident:     notification.IncidentData{StartedAt: start, Duration: 800*time.Hour + 42*time.Minute},
+	}
+	down := message(data)
+	for _, bad := range []string{"Response:", "Alert:", "Down since"} {
+		if strings.Contains(down, bad) {
+			t.Errorf("down message must not contain %q:\n%s", bad, down)
+		}
+	}
+	if !strings.Contains(down, "Incident duration: 33d 8h") {
+		t.Errorf("want humanized duration:\n%s", down)
+	}
+
+	data.Status, data.TriggerType = "up", "monitor_up"
+	up := message(data)
+	for _, want := range []string{"Response: 4096 ms", "Down since: 2026-12-08T23:00:00Z"} {
+		if !strings.Contains(up, want) {
+			t.Errorf("up message missing %q:\n%s", want, up)
+		}
+	}
+}
+
+func TestHumanDuration(t *testing.T) {
+	for d, want := range map[time.Duration]string{
+		45 * time.Second:               "45s",
+		125 * time.Second:              "2m 5s",
+		68 * time.Minute:               "1h 8m",
+		800*time.Hour + 42*time.Minute: "33d 8h",
+	} {
+		if got := humanDuration(d); got != want {
+			t.Errorf("humanDuration(%v) = %q, want %q", d, got, want)
+		}
+	}
+}

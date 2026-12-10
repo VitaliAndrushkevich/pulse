@@ -136,6 +136,10 @@ func bindingMatchesTrigger(binding BindingWithChannel, event TriggerEvent) bool 
 // buildPayload constructs the TemplateData for a delivery job from the monitor ID
 // and check result.
 func buildPayload(monitorID uuid.UUID, result CheckResult) TemplateData {
+	at := result.CheckedAt
+	if at.IsZero() {
+		at = time.Now()
+	}
 	return TemplateData{
 		ResourceKind: "monitor",
 		Monitor: MonitorData{
@@ -146,6 +150,6 @@ func buildPayload(monitorID uuid.UUID, result CheckResult) TemplateData {
 		Status:         result.State,
 		PreviousStatus: result.PreviousState,
 		ResponseTime:   result.ResponseTimeMs,
-		Timestamp:      time.Now(),
+		Timestamp:      at,
 	}
 }
