@@ -16,10 +16,20 @@ WHERE monitor_id = $1
   AND resolved_at IS NULL
 LIMIT 1;
 
--- name: CreateIncident :one
+-- name: GetIncidentAt :one
+-- Latest incident (open or resolved) that started at or before $2: the one a notification
+-- for an event at that time belongs to.
+SELECT * FROM incidents
+WHERE monitor_id = $1
+  AND started_at <= $2
+ORDER BY started_at DESC
+LIMIT 1;
+
+-- name: CreateIncident :exec
+-- No-op when the monitor already has an open incident (concurrent checks).
 INSERT INTO incidents (monitor_id, started_at, cause)
 VALUES ($1, $2, $3)
-RETURNING *;
+ON CONFLICT (monitor_id) WHERE resolved_at IS NULL DO NOTHING;
 
 -- name: ResolveIncident :one
 UPDATE incidents

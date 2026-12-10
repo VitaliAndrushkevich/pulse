@@ -224,17 +224,25 @@ func message(data notification.TemplateData) string {
 		path = "heartbeats"
 	}
 	result := fmt.Sprintf("Pulse · %s %s\n%s", kind, data.Status, truncate(data.Monitor.Name, 256))
-	if data.TriggerType != "" {
+	// monitor_down/monitor_up repeat the title; show only the other trigger kinds.
+	if data.TriggerType != "" && data.TriggerType != "monitor_down" && data.TriggerType != "monitor_up" {
 		result += "\nAlert: " + truncate(data.TriggerType, 100)
 	}
 	if data.Monitor.Target != "" {
 		result += "\nTarget: " + truncate(data.Monitor.Target, 512)
 	}
-	if kind == "Monitor" {
+	if data.Status == "down" && data.Incident.Cause != "" {
+		result += "\nReason: " + data.Incident.Cause
+	}
+	// A failed check has no meaningful response time.
+	if kind == "Monitor" && data.Status != "down" {
 		result += fmt.Sprintf("\nResponse: %d ms", data.ResponseTime)
 	}
-	if data.Incident.Duration > 0 {
-		result += "\nIncident duration: " + data.Incident.Duration.Round(time.Second).String()
+	if data.Status == "up" && !data.Incident.StartedAt.IsZero() {
+		result += "\nDown since: " + data.Incident.StartedAt.UTC().Format(time.RFC3339)
+	}
+	if data.Incident.Duration >= time.Second {
+		result += "\nIncident duration: " + humanDuration(data.Incident.Duration)
 	}
 	if !data.Timestamp.IsZero() {
 		result += "\nTime: " + data.Timestamp.UTC().Format(time.RFC3339)
@@ -244,6 +252,22 @@ func message(data notification.TemplateData) string {
 		result += "\nView in Pulse: " + strings.TrimRight(data.BaseURL, "/") + "/" + path + "/" + data.Monitor.ID.String()
 	}
 	return truncate(result, 2800)
+}
+
+// humanDuration keeps the two largest units: 33d 8h, 1h 8m, 2m 5s, 45s.
+func humanDuration(d time.Duration) string {
+	d = d.Round(time.Second)
+	days, hours := int(d.Hours())/24, int(d.Hours())%24
+	minutes, seconds := int(d.Minutes())%60, int(d.Seconds())%60
+	switch {
+	case days > 0:
+		return fmt.Sprintf("%dd %dh", days, hours)
+	case hours > 0:
+		return fmt.Sprintf("%dh %dm", hours, minutes)
+	case minutes > 0:
+		return fmt.Sprintf("%dm %ds", minutes, seconds)
+	}
+	return fmt.Sprintf("%ds", seconds)
 }
 
 func truncate(value string, max int) string {

@@ -35,10 +35,10 @@ func (q *Queries) CountIncidentsByMonitor(ctx context.Context, monitorID uuid.UU
 	return count, err
 }
 
-const createIncident = `-- name: CreateIncident :one
+const createIncident = `-- name: CreateIncident :exec
 INSERT INTO incidents (monitor_id, started_at, cause)
 VALUES ($1, $2, $3)
-RETURNING id, monitor_id, started_at, resolved_at, cause, created_at
+ON CONFLICT (monitor_id) WHERE resolved_at IS NULL DO NOTHING
 `
 
 type CreateIncidentParams struct {
@@ -47,8 +47,18 @@ type CreateIncidentParams struct {
 	Cause     *string   `db:"cause" json:"cause"`
 }
 
-func (q *Queries) CreateIncident(ctx context.Context, arg CreateIncidentParams) (Incident, error) {
-	row := q.db.QueryRow(ctx, createIncident, arg.MonitorID, arg.StartedAt, arg.Cause)
+// No-op when the monitor already has an open incident (concurrent checks).
+func (q *Queries) CreateIncident(ctx context.Context, arg CreateIncidentParams) error {
+	_, err := q.db.Exec(ctx, createIncident, arg.MonitorID, arg.StartedAt, arg.Cause)
+	return err
+}
+
+const getIncident = `-- name: GetIncident :one
+SELECT id, monitor_id, started_at, resolved_at, cause, created_at FROM incidents WHERE id = $1
+`
+
+func (q *Queries) GetIncident(ctx context.Context, id uuid.UUID) (Incident, error) {
+	row := q.db.QueryRow(ctx, getIncident, id)
 	var i Incident
 	err := row.Scan(
 		&i.ID,
@@ -61,12 +71,23 @@ func (q *Queries) CreateIncident(ctx context.Context, arg CreateIncidentParams) 
 	return i, err
 }
 
-const getIncident = `-- name: GetIncident :one
-SELECT id, monitor_id, started_at, resolved_at, cause, created_at FROM incidents WHERE id = $1
+const getIncidentAt = `-- name: GetIncidentAt :one
+SELECT id, monitor_id, started_at, resolved_at, cause, created_at FROM incidents
+WHERE monitor_id = $1
+  AND started_at <= $2
+ORDER BY started_at DESC
+LIMIT 1
 `
 
-func (q *Queries) GetIncident(ctx context.Context, id uuid.UUID) (Incident, error) {
-	row := q.db.QueryRow(ctx, getIncident, id)
+type GetIncidentAtParams struct {
+	MonitorID uuid.UUID `db:"monitor_id" json:"monitor_id"`
+	StartedAt time.Time `db:"started_at" json:"started_at"`
+}
+
+// Latest incident (open or resolved) that started at or before $2: the one a notification
+// for an event at that time belongs to.
+func (q *Queries) GetIncidentAt(ctx context.Context, arg GetIncidentAtParams) (Incident, error) {
+	row := q.db.QueryRow(ctx, getIncidentAt, arg.MonitorID, arg.StartedAt)
 	var i Incident
 	err := row.Scan(
 		&i.ID,

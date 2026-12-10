@@ -58,6 +58,7 @@ type IncidentData struct {
 	ID        uuid.UUID
 	StartedAt time.Time
 	Duration  time.Duration
+	Cause     string // what the first failing check reported; empty when unknown
 }
 
 // MonitorNotifState tracks per-monitor notification deduplication state.

@@ -207,6 +207,7 @@ Use these variables in webhook body templates:
 {{.Incident.ID}}        — Incident UUID
 {{.Incident.StartedAt}} — Incident start time
 {{.Incident.Duration}}  — Incident duration
+{{.Incident.Cause}}     — What the failing check reported (may be empty)
 {{.Timestamp}}          — Event timestamp
 {{.BaseURL}}            — Pulse public URL (from PULSE_BASE_URL)
 ```

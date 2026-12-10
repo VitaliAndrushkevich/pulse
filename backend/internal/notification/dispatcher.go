@@ -408,17 +408,43 @@ func (d *Dispatcher) enrichPayload(ctx context.Context, job *DeliveryJob) {
 		job.Payload.Monitor.URL = row.Target
 	}
 
-	// Fetch open incident for the monitor (if any).
-	incident, err := d.queries.GetOpenIncidentByMonitor(ctx, job.MonitorID)
-	if err == nil {
-		job.Payload.Incident = IncidentData{
-			ID:        incident.ID,
-			StartedAt: incident.StartedAt,
-			Duration:  time.Since(incident.StartedAt),
-		}
+	// The incident this event belongs to: it may already be resolved (recovery is
+	// recorded before the notification is delivered), so look at the event time.
+	at := job.Payload.Timestamp
+	if at.IsZero() {
+		at = time.Now()
 	}
-	// If no open incident found (pgx.ErrNoRows), leave Incident as zero-value —
-	// the template will hide the section.
+	if incident, err := d.queries.GetIncidentAt(ctx, db.GetIncidentAtParams{MonitorID: job.MonitorID, StartedAt: at}); err == nil {
+		job.Payload.Incident = incidentData(incident, at)
+	}
+	// No incident found (pgx.ErrNoRows): leave Incident zero so templates hide it.
+}
+
+// incidentData measures the incident up to its resolution, or up to the event time
+// while it is still open. Delivery delay and retries therefore never change it.
+func incidentData(incident db.Incident, at time.Time) IncidentData {
+	end := at
+	if incident.ResolvedAt.Valid {
+		end = incident.ResolvedAt.Time
+	}
+	return IncidentData{
+		ID:        incident.ID,
+		StartedAt: incident.StartedAt,
+		Duration:  max(end.Sub(incident.StartedAt), 0),
+		Cause:     cleanCause(incident.Cause),
+	}
+}
+
+// cleanCause makes a checker error safe for one-line notification text.
+func cleanCause(cause *string) string {
+	if cause == nil {
+		return ""
+	}
+	s := strings.Join(strings.Fields(*cause), " ")
+	if r := []rune(s); len(r) > 200 {
+		s = string(r[:199]) + "…"
+	}
+	return s
 }
 
 // isNativeChannelType reports whether a channel type is delivered by the native provider.

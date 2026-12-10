@@ -12,6 +12,7 @@ type CheckResult struct {
 	State               string // "up" or "down"
 	PreviousState       string // "up" or "down" (state before this check)
 	ResponseTimeMs      int32
+	CheckedAt           time.Time // when the check ran; zero means "now"
 	SSLDaysRemaining    *int32
 	ConsecutiveFailures int
 }
