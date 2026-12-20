@@ -461,7 +461,7 @@
           {#if lastPhases.length > 0}
             <div class="mt-1 flex flex-wrap justify-center gap-1" data-testid="last-phases">
               {#each lastPhases as ph (ph.key)}
-                <span class="rounded bg-[var(--color-bg-surface-hover)] px-1.5 py-0.5 text-[10px] text-secondary">{t(ph.label)} {formatLatency(ph.value)}</span>
+                <span class="inline-flex items-center gap-1 rounded bg-[var(--color-bg-surface-hover)] px-1.5 py-0.5 text-[10px] text-secondary"><span class="inline-block h-1.5 w-1.5 rounded-full" style="background:{ph.color}"></span>{t(ph.label)} {formatLatency(ph.value)}</span>
               {/each}
             </div>
           {/if}

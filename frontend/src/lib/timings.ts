@@ -19,11 +19,12 @@ export const PHASES: Phase[] = [
 /** Phases present in the timings object, in stack order. */
 export function phaseEntries(
   t?: CheckTimings | null
-): { key: keyof CheckTimings; label: string; value: number }[] {
+): { key: keyof CheckTimings; label: string; value: number; color: string }[] {
   if (!t) return [];
   return PHASES.filter((p) => typeof t[p.key] === 'number').map((p) => ({
     key: p.key,
     label: p.label,
+    color: p.color,
     value: t[p.key] as number
   }));
 }
