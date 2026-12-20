@@ -11,6 +11,7 @@ import { heartbeatStore } from '#lib/stores/heartbeats.svelte.ts';
 import { connectionStore, type ConnectionStatus } from '#lib/stores/connection.svelte.ts';
 import { patchBus } from '#lib/stores/patchBus.svelte.ts';
 import type {
+	CheckTimings,
 	MonitorPatch,
 	MonitorTagsChangedPayload,
 	HeartbeatStatusPayload,
@@ -51,6 +52,7 @@ export interface MonitorStatusPayload {
 	error?: string;
 	checked_at: string;
 	timestamp: string;
+	timings?: CheckTimings;
 }
 
 export interface WsClient {

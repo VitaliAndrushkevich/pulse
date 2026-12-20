@@ -285,6 +285,15 @@
         "description": "Аднаўленне перазапусціць праверкі для {name}. Наступная праверка будзе неўзабаве.",
         "button": "Аднавіць",
         "resuming": "Аднаўленне..."
+      },
+      "breakdown": {
+        "title": "Latency breakdown",
+        "dns": "DNS",
+        "connect": "Connect",
+        "tls": "TLS",
+        "ttfb": "TTFB",
+        "transfer": "Transfer",
+        "p95": "p95"
       }
     },
     "form": {

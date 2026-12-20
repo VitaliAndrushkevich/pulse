@@ -285,6 +285,15 @@
         "description": "Al reanudar se reiniciarán las verificaciones para {name}. La siguiente verificación se ejecutará en breve.",
         "button": "Reanudar",
         "resuming": "Reanudando..."
+      },
+      "breakdown": {
+        "title": "Latency breakdown",
+        "dns": "DNS",
+        "connect": "Connect",
+        "tls": "TLS",
+        "ttfb": "TTFB",
+        "transfer": "Transfer",
+        "p95": "p95"
       }
     },
     "form": {

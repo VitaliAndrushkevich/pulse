@@ -285,6 +285,15 @@
         "description": "Beim Fortsetzen werden die Prüfungen für {name} neu gestartet. Die nächste Prüfung erfolgt in Kürze.",
         "button": "Fortsetzen",
         "resuming": "Fortsetzen..."
+      },
+      "breakdown": {
+        "title": "Latency breakdown",
+        "dns": "DNS",
+        "connect": "Connect",
+        "tls": "TLS",
+        "ttfb": "TTFB",
+        "transfer": "Transfer",
+        "p95": "p95"
       }
     },
     "form": {

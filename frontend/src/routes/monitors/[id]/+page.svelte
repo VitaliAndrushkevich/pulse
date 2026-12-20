@@ -7,6 +7,8 @@
   import { monitorStore } from '#lib/stores/monitors.svelte.ts';
   import { patchBus } from '#lib/stores/patchBus.svelte.ts';
   import { formatDate, formatLatency } from '#lib/format.ts';
+  import LatencyBreakdownChart from '../../../components/LatencyBreakdownChart.svelte';
+  import { phaseEntries } from '#lib/timings.ts';
   import HistoryChart from '../../../components/HistoryChart.svelte';
   import StatusTimeline from '../../../components/StatusTimeline.svelte';
   import HistoryExplorer from '../../../components/HistoryExplorer.svelte';
@@ -41,6 +43,10 @@
   let deleting = $state(false);
   let toggling = $state(false);
   let showPauseConfirm = $state(false);
+
+  let lastPhases = $derived(
+    history.length > 0 ? phaseEntries(history[history.length - 1].timings) : []
+  );
 
   let monitorId = $derived(page.params.id ?? '');
 
@@ -210,7 +216,8 @@
         status_code: patch.status_code ?? null,
         error: patch.error ?? null,
         ssl_days_remaining: patch.ssl_days_remaining ?? null,
-        checked_at: patch.checked_at
+        checked_at: patch.checked_at,
+        ...(patch.timings ? { timings: patch.timings } : {})
       };
 
       const currentHistory = untrack(() => history);
@@ -451,6 +458,13 @@
             {/if}
           </dd>
           <span class="text-[10px] text-[var(--color-text-muted)]">{t('monitors.detail.stats.current')}</span>
+          {#if lastPhases.length > 0}
+            <div class="mt-1 flex flex-wrap justify-center gap-1" data-testid="last-phases">
+              {#each lastPhases as ph (ph.key)}
+                <span class="rounded bg-[var(--color-bg-surface-hover)] px-1.5 py-0.5 text-[10px] text-secondary">{t(ph.label)} {formatLatency(ph.value)}</span>
+              {/each}
+            </div>
+          {/if}
         </div>
 
         <!-- Avg response time 24h -->
@@ -523,6 +537,9 @@
         <h2 class="mb-4 text-sm font-semibold text-primary">{t('monitors.detail.responseTime.title')}</h2>
         <HistoryChart data={history} />
       </div>
+
+      <!-- Latency breakdown (only when any check has phase timings) -->
+      <LatencyBreakdownChart points={history} p95={stats?.timings_p95} />
 
       <!-- Monitor details grid -->
     <div class="rounded-xl border border-[var(--color-border)] bg-surface" data-testid="monitor-details">

@@ -285,6 +285,15 @@
         "description": "再開すると{name}のヘルスチェックが再開されます。次回チェックはまもなく実行されます。",
         "button": "再開",
         "resuming": "再開中..."
+      },
+      "breakdown": {
+        "title": "Latency breakdown",
+        "dns": "DNS",
+        "connect": "Connect",
+        "tls": "TLS",
+        "ttfb": "TTFB",
+        "transfer": "Transfer",
+        "p95": "p95"
       }
     },
     "form": {
