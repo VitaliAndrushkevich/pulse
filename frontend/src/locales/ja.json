@@ -287,12 +287,12 @@
         "resuming": "再開中..."
       },
       "breakdown": {
-        "title": "Latency breakdown",
+        "title": "レイテンシの内訳",
         "dns": "DNS",
-        "connect": "Connect",
+        "connect": "接続",
         "tls": "TLS",
         "ttfb": "TTFB",
-        "transfer": "Transfer",
+        "transfer": "転送",
         "p95": "p95"
       }
     },

@@ -287,12 +287,12 @@
         "resuming": "Аднаўленне..."
       },
       "breakdown": {
-        "title": "Latency breakdown",
+        "title": "Разбіўка затрымкі",
         "dns": "DNS",
-        "connect": "Connect",
+        "connect": "Злучэнне",
         "tls": "TLS",
         "ttfb": "TTFB",
-        "transfer": "Transfer",
+        "transfer": "Перадача",
         "p95": "p95"
       }
     },

@@ -287,12 +287,12 @@
         "resuming": "Reprise..."
       },
       "breakdown": {
-        "title": "Latency breakdown",
+        "title": "Détail de la latence",
         "dns": "DNS",
-        "connect": "Connect",
+        "connect": "Connexion",
         "tls": "TLS",
         "ttfb": "TTFB",
-        "transfer": "Transfer",
+        "transfer": "Transfert",
         "p95": "p95"
       }
     },

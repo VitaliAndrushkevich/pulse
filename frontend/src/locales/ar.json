@@ -287,12 +287,12 @@
         "resuming": "جارٍ الاستئناف..."
       },
       "breakdown": {
-        "title": "Latency breakdown",
+        "title": "تفصيل زمن الاستجابة",
         "dns": "DNS",
-        "connect": "Connect",
+        "connect": "الاتصال",
         "tls": "TLS",
         "ttfb": "TTFB",
-        "transfer": "Transfer",
+        "transfer": "النقل",
         "p95": "p95"
       }
     },

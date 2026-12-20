@@ -287,12 +287,12 @@
         "resuming": "Devam ettiriliyor..."
       },
       "breakdown": {
-        "title": "Latency breakdown",
+        "title": "Gecikme dökümü",
         "dns": "DNS",
-        "connect": "Connect",
+        "connect": "Bağlantı",
         "tls": "TLS",
         "ttfb": "TTFB",
-        "transfer": "Transfer",
+        "transfer": "Aktarım",
         "p95": "p95"
       }
     },

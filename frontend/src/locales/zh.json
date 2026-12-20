@@ -287,12 +287,12 @@
         "resuming": "恢复中..."
       },
       "breakdown": {
-        "title": "Latency breakdown",
+        "title": "延迟明细",
         "dns": "DNS",
-        "connect": "Connect",
+        "connect": "连接",
         "tls": "TLS",
         "ttfb": "TTFB",
-        "transfer": "Transfer",
+        "transfer": "传输",
         "p95": "p95"
       }
     },

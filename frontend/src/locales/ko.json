@@ -287,12 +287,12 @@
         "resuming": "재개 중..."
       },
       "breakdown": {
-        "title": "Latency breakdown",
+        "title": "지연 시간 분석",
         "dns": "DNS",
-        "connect": "Connect",
+        "connect": "연결",
         "tls": "TLS",
         "ttfb": "TTFB",
-        "transfer": "Transfer",
+        "transfer": "전송",
         "p95": "p95"
       }
     },
