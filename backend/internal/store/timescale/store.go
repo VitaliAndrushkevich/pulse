@@ -7,6 +7,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/VitaliAndrushkevich/pulse/internal/timings"
 )
 
 // CheckPoint is a single monitor check result stored in PostgreSQL/TimescaleDB.
@@ -17,6 +19,7 @@ type CheckPoint struct {
 	StatusCode       *int32
 	Error            *string
 	SslDaysRemaining *int32
+	Timings          *timings.Timings
 	CheckedAt        time.Time
 }
 
@@ -78,8 +81,8 @@ func (s *Store) Ping(ctx context.Context) error {
 func (s *Store) WriteCheckResult(ctx context.Context, pt CheckPoint) error {
 	_, err := s.pool.Exec(
 		ctx,
-		`INSERT INTO check_results (monitor_id, checked_at, state, latency_ms, status_code, error, ssl_days_remaining)
-		 VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+		`INSERT INTO check_results (monitor_id, checked_at, state, latency_ms, status_code, error, ssl_days_remaining, timings)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
 		pt.MonitorID,
 		pt.CheckedAt,
 		pt.State,
@@ -87,6 +90,7 @@ func (s *Store) WriteCheckResult(ctx context.Context, pt CheckPoint) error {
 		pt.StatusCode,
 		pt.Error,
 		pt.SslDaysRemaining,
+		pt.Timings,
 	)
 	if err != nil {
 		return fmt.Errorf("timescaledb write: %w", err)
@@ -99,7 +103,7 @@ func (s *Store) WriteCheckResult(ctx context.Context, pt CheckPoint) error {
 func (s *Store) QueryHistory(ctx context.Context, monitorID uuid.UUID, start, end time.Time) ([]CheckPoint, error) {
 	rows, err := s.pool.Query(
 		ctx,
-		`SELECT monitor_id, state, latency_ms, status_code, error, ssl_days_remaining, checked_at
+		`SELECT monitor_id, state, latency_ms, status_code, error, ssl_days_remaining, timings, checked_at
 		 FROM check_results
 		 WHERE monitor_id = $1
 		   AND checked_at >= $2
@@ -124,6 +128,7 @@ func (s *Store) QueryHistory(ctx context.Context, monitorID uuid.UUID, start, en
 			&point.StatusCode,
 			&point.Error,
 			&point.SslDaysRemaining,
+			&point.Timings,
 			&point.CheckedAt,
 		); err != nil {
 			return nil, fmt.Errorf("timescaledb scan: %w", err)

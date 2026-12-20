@@ -285,6 +285,15 @@
         "description": "再開すると{name}のヘルスチェックが再開されます。次回チェックはまもなく実行されます。",
         "button": "再開",
         "resuming": "再開中..."
+      },
+      "breakdown": {
+        "title": "レイテンシの内訳",
+        "dns": "DNS",
+        "connect": "接続",
+        "tls": "TLS",
+        "ttfb": "TTFB",
+        "transfer": "転送",
+        "p95": "p95"
       }
     },
     "form": {

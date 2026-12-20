@@ -285,6 +285,15 @@
         "description": "Retomar irá reiniciar as verificações para {name}. A próxima verificação será executada em breve.",
         "button": "Retomar",
         "resuming": "Retomando..."
+      },
+      "breakdown": {
+        "title": "Detalhamento da latência",
+        "dns": "DNS",
+        "connect": "Conexão",
+        "tls": "TLS",
+        "ttfb": "TTFB",
+        "transfer": "Transferência",
+        "p95": "p95"
       }
     },
     "form": {

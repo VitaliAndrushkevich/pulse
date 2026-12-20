@@ -7,6 +7,7 @@ package db
 
 import (
 	"context"
+	"encoding/json"
 	"time"
 
 	"github.com/google/uuid"
@@ -24,9 +25,9 @@ func (q *Queries) CountCheckResultsByMonitor(ctx context.Context, monitorID uuid
 }
 
 const createCheckResult = `-- name: CreateCheckResult :one
-INSERT INTO check_results (monitor_id, checked_at, state, latency_ms, status_code, error, ssl_days_remaining)
-VALUES ($1, $2, $3, $4, $5, $6, $7)
-RETURNING id, monitor_id, checked_at, state, latency_ms, status_code, error, created_at, ssl_days_remaining
+INSERT INTO check_results (monitor_id, checked_at, state, latency_ms, status_code, error, ssl_days_remaining, timings)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+RETURNING id, monitor_id, checked_at, state, latency_ms, status_code, error, created_at, ssl_days_remaining, timings
 `
 
 type CreateCheckResultParams struct {
@@ -37,6 +38,7 @@ type CreateCheckResultParams struct {
 	StatusCode       *int32    `db:"status_code" json:"status_code"`
 	Error            *string   `db:"error" json:"error"`
 	SslDaysRemaining *int32    `db:"ssl_days_remaining" json:"ssl_days_remaining"`
+	Timings          []byte    `db:"timings" json:"timings"`
 }
 
 func (q *Queries) CreateCheckResult(ctx context.Context, arg CreateCheckResultParams) (CheckResult, error) {
@@ -48,6 +50,7 @@ func (q *Queries) CreateCheckResult(ctx context.Context, arg CreateCheckResultPa
 		arg.StatusCode,
 		arg.Error,
 		arg.SslDaysRemaining,
+		arg.Timings,
 	)
 	var i CheckResult
 	err := row.Scan(
@@ -60,6 +63,7 @@ func (q *Queries) CreateCheckResult(ctx context.Context, arg CreateCheckResultPa
 		&i.Error,
 		&i.CreatedAt,
 		&i.SslDaysRemaining,
+		&i.Timings,
 	)
 	return i, err
 }
@@ -81,7 +85,7 @@ func (q *Queries) DeleteOldCheckResults(ctx context.Context, arg DeleteOldCheckR
 }
 
 const getLatestCheckResult = `-- name: GetLatestCheckResult :one
-SELECT id, monitor_id, checked_at, state, latency_ms, status_code, error, created_at, ssl_days_remaining FROM check_results
+SELECT id, monitor_id, checked_at, state, latency_ms, status_code, error, created_at, ssl_days_remaining, timings FROM check_results
 WHERE monitor_id = $1
 ORDER BY checked_at DESC
 LIMIT 1
@@ -100,6 +104,7 @@ func (q *Queries) GetLatestCheckResult(ctx context.Context, monitorID uuid.UUID)
 		&i.Error,
 		&i.CreatedAt,
 		&i.SslDaysRemaining,
+		&i.Timings,
 	)
 	return i, err
 }
@@ -117,6 +122,33 @@ func (q *Queries) GetLatestSSLDaysRemaining(ctx context.Context, monitorID uuid.
 	var ssl_days_remaining *int32
 	err := row.Scan(&ssl_days_remaining)
 	return ssl_days_remaining, err
+}
+
+const getMonitorTimingsP95 = `-- name: GetMonitorTimingsP95 :one
+SELECT COALESCE(jsonb_strip_nulls(jsonb_build_object(
+  'dns_ms',      round(percentile_cont(0.95) WITHIN GROUP (ORDER BY (timings->>'dns_ms')::numeric)      FILTER (WHERE timings ? 'dns_ms'))::int,
+  'connect_ms',  round(percentile_cont(0.95) WITHIN GROUP (ORDER BY (timings->>'connect_ms')::numeric)  FILTER (WHERE timings ? 'connect_ms'))::int,
+  'tls_ms',      round(percentile_cont(0.95) WITHIN GROUP (ORDER BY (timings->>'tls_ms')::numeric)      FILTER (WHERE timings ? 'tls_ms'))::int,
+  'ttfb_ms',     round(percentile_cont(0.95) WITHIN GROUP (ORDER BY (timings->>'ttfb_ms')::numeric)     FILTER (WHERE timings ? 'ttfb_ms'))::int,
+  'transfer_ms', round(percentile_cont(0.95) WITHIN GROUP (ORDER BY (timings->>'transfer_ms')::numeric) FILTER (WHERE timings ? 'transfer_ms'))::int
+)), '{}'::jsonb)::jsonb AS p95
+FROM check_results
+WHERE monitor_id = $1
+  AND checked_at >= $2
+  AND timings IS NOT NULL
+`
+
+type GetMonitorTimingsP95Params struct {
+	MonitorID uuid.UUID `db:"monitor_id" json:"monitor_id"`
+	CheckedAt time.Time `db:"checked_at" json:"checked_at"`
+}
+
+// p95 per phase as a JSON object; phases never observed in the window are omitted.
+func (q *Queries) GetMonitorTimingsP95(ctx context.Context, arg GetMonitorTimingsP95Params) (json.RawMessage, error) {
+	row := q.db.QueryRow(ctx, getMonitorTimingsP95, arg.MonitorID, arg.CheckedAt)
+	var p95 json.RawMessage
+	err := row.Scan(&p95)
+	return p95, err
 }
 
 const getMonitorUptimeStats = `-- name: GetMonitorUptimeStats :one
@@ -148,7 +180,7 @@ func (q *Queries) GetMonitorUptimeStats(ctx context.Context, arg GetMonitorUptim
 }
 
 const listCheckResultsByMonitor = `-- name: ListCheckResultsByMonitor :many
-SELECT id, monitor_id, checked_at, state, latency_ms, status_code, error, created_at, ssl_days_remaining FROM check_results
+SELECT id, monitor_id, checked_at, state, latency_ms, status_code, error, created_at, ssl_days_remaining, timings FROM check_results
 WHERE monitor_id = $1
 ORDER BY checked_at DESC
 LIMIT $2 OFFSET $3
@@ -179,6 +211,7 @@ func (q *Queries) ListCheckResultsByMonitor(ctx context.Context, arg ListCheckRe
 			&i.Error,
 			&i.CreatedAt,
 			&i.SslDaysRemaining,
+			&i.Timings,
 		); err != nil {
 			return nil, err
 		}

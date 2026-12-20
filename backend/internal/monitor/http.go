@@ -7,9 +7,12 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
+	"net/http/httptrace"
 	"time"
 
+	"github.com/VitaliAndrushkevich/pulse/internal/timings"
 	"github.com/VitaliAndrushkevich/pulse/internal/version"
 )
 
@@ -60,6 +63,9 @@ type HTTPSettings struct {
 	// have chain issues. Default: true for HTTPS monitors.
 	ValidateCertChain *bool `json:"validate_cert_chain,omitempty"`
 }
+
+// maxDrainBytes bounds how much of the response body is read to time the transfer phase.
+const maxDrainBytes = 10 << 20
 
 // HTTPChecker implements the Checker interface for HTTP and HTTPS monitors.
 type HTTPChecker struct{}
@@ -127,6 +133,9 @@ func (h *HTTPChecker) doCheck(ctx context.Context, target string, settings json.
 	// Inject authentication credentials into the request.
 	injectCredentials(req, creds)
 
+	var trace timings.Trace
+	req = req.WithContext(httptrace.WithClientTrace(req.Context(), trace.ClientTrace()))
+
 	start := time.Now()
 	resp, err := client.Do(req)
 	latency := time.Since(start)
@@ -138,6 +147,13 @@ func (h *HTTPChecker) doCheck(ctx context.Context, target string, settings json.
 		return result
 	}
 	defer func() { _ = resp.Body.Close() }()
+
+	// Drain the body (bounded, ctx-aware via the request) to measure transfer.
+	// LatencyMs above stays "time to response headers".
+	if _, derr := io.Copy(io.Discard, io.LimitReader(resp.Body, maxDrainBytes)); derr == nil {
+		trace.MarkFinish()
+	}
+	result.Timings = trace.Snapshot()
 
 	statusCode := int32(resp.StatusCode)
 	result.StatusCode = &statusCode

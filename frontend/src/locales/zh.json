@@ -285,6 +285,15 @@
         "description": "恢复将重新启动 {name} 的健康检查。下次检查将很快执行。",
         "button": "恢复",
         "resuming": "恢复中..."
+      },
+      "breakdown": {
+        "title": "延迟明细",
+        "dns": "DNS",
+        "connect": "连接",
+        "tls": "TLS",
+        "ttfb": "TTFB",
+        "transfer": "传输",
+        "p95": "p95"
       }
     },
     "form": {

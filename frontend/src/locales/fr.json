@@ -285,6 +285,15 @@
         "description": "La reprise redémarrera les vérifications pour {name}. La prochaine vérification aura lieu sous peu.",
         "button": "Reprendre",
         "resuming": "Reprise..."
+      },
+      "breakdown": {
+        "title": "Détail de la latence",
+        "dns": "DNS",
+        "connect": "Connexion",
+        "tls": "TLS",
+        "ttfb": "TTFB",
+        "transfer": "Transfert",
+        "p95": "p95"
       }
     },
     "form": {

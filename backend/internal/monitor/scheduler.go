@@ -322,6 +322,7 @@ func (s *Scheduler) executeCheck(ctx context.Context, m db.Monitor, tags map[str
 		StatusCode:       result.StatusCode,
 		Error:            strPtr(result.Error),
 		SslDaysRemaining: result.SSLDaysRemaining,
+		Timings:          result.Timings,
 		CheckedAt:        result.CheckedAt,
 	}); err != nil {
 		log.Printf("scheduler: monitor %s: write result: %v", m.ID, err)
@@ -369,6 +370,7 @@ func (s *Scheduler) executeCheck(ctx context.Context, m db.Monitor, tags map[str
 			result.LatencyMs,
 			result.StatusCode,
 			result.SSLDaysRemaining,
+			result.Timings,
 			result.Error,
 			result.CheckedAt,
 		))

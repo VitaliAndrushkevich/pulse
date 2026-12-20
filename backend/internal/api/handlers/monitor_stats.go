@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"encoding/json"
 	"net/http"
 	"time"
 
@@ -38,6 +39,8 @@ type monitorStatsResponse struct {
 	Uptime30d uptimeWindowStats  `json:"uptime_30d"`
 	SSL       *sslInfo           `json:"ssl,omitempty"`
 	LastError *lastErrorInfo     `json:"last_error,omitempty"`
+	// TimingsP95 is the 24h p95 per phase; absent phases are omitted.
+	TimingsP95 json.RawMessage `json:"timings_p95,omitempty"`
 }
 
 type lastErrorInfo struct {
@@ -100,6 +103,14 @@ func (h *MonitorStatsHandler) GetStats(c *gin.Context) {
 			DaysRemaining: *sslDays,
 			ExpiresAt:     expiresAt.Format("2006-01-02"),
 		}
+	}
+
+	// Phase timings p95 (24h). Errors are non-fatal: the field is just omitted.
+	if p95, err := h.queries.GetMonitorTimingsP95(c.Request.Context(), db.GetMonitorTimingsP95Params{
+		MonitorID: id,
+		CheckedAt: now.Add(-24 * time.Hour),
+	}); err == nil && string(p95) != "{}" && len(p95) > 0 {
+		resp.TimingsP95 = p95
 	}
 
 	// Last error — get latest check result with error

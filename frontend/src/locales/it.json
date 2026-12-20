@@ -285,6 +285,15 @@
         "description": "La ripresa riavvierà le verifiche per {name}. La prossima verifica avverrà a breve.",
         "button": "Riprendi",
         "resuming": "Ripresa..."
+      },
+      "breakdown": {
+        "title": "Dettaglio della latenza",
+        "dns": "DNS",
+        "connect": "Connessione",
+        "tls": "TLS",
+        "ttfb": "TTFB",
+        "transfer": "Trasferimento",
+        "p95": "p95"
       }
     },
     "form": {

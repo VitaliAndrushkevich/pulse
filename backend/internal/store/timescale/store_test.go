@@ -9,6 +9,7 @@ import (
 
 	db "github.com/VitaliAndrushkevich/pulse/internal/store/postgres"
 	"github.com/VitaliAndrushkevich/pulse/internal/store/timescale"
+	"github.com/VitaliAndrushkevich/pulse/internal/timings"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -263,4 +264,32 @@ func createMonitorForCheckResults(ctx context.Context, pool *pgxpool.Pool, monit
 		return 0, err
 	}
 	return cmdTag.RowsAffected(), nil
+}
+
+func TestWriteAndQueryHistoryTimings(t *testing.T) {
+	s, pool, ctx := testStore(t)
+
+	monitorID := uuid.New()
+	if _, err := createMonitorForCheckResults(ctx, pool, monitorID); err != nil {
+		t.Fatalf("create monitor: %v", err)
+	}
+	connect, ttfb := int32(5), int32(40)
+	now := time.Now().UTC()
+	for i, tm := range []*timings.Timings{{ConnectMs: &connect, TTFBMs: &ttfb}, nil} {
+		if err := s.WriteCheckResult(ctx, timescale.CheckPoint{
+			MonitorID: monitorID, State: "up", CheckedAt: now.Add(time.Duration(i) * time.Second), Timings: tm,
+		}); err != nil {
+			t.Fatalf("write: %v", err)
+		}
+	}
+	got, err := s.QueryHistory(ctx, monitorID, now.Add(-time.Minute), now.Add(time.Minute))
+	if err != nil || len(got) != 2 {
+		t.Fatalf("query: %v len=%d", err, len(got))
+	}
+	if got[0].Timings == nil || *got[0].Timings.ConnectMs != 5 || *got[0].Timings.TTFBMs != 40 || got[0].Timings.DNSMs != nil {
+		t.Fatalf("timings round trip: %+v", got[0].Timings)
+	}
+	if got[1].Timings != nil {
+		t.Fatalf("expected nil timings, got %+v", got[1].Timings)
+	}
 }

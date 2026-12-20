@@ -285,6 +285,15 @@
         "description": "Devam ettirmek {name} için kontrolleri yeniden başlatacak. Sonraki kontrol kısa süre içinde çalışacak.",
         "button": "Devam Et",
         "resuming": "Devam ettiriliyor..."
+      },
+      "breakdown": {
+        "title": "Gecikme dökümü",
+        "dns": "DNS",
+        "connect": "Bağlantı",
+        "tls": "TLS",
+        "ttfb": "TTFB",
+        "transfer": "Aktarım",
+        "p95": "p95"
       }
     },
     "form": {

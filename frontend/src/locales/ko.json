@@ -285,6 +285,15 @@
         "description": "재개하면 {name}의 헬스체크가 다시 시작됩니다. 다음 체크는 곧 실행됩니다.",
         "button": "재개",
         "resuming": "재개 중..."
+      },
+      "breakdown": {
+        "title": "지연 시간 분석",
+        "dns": "DNS",
+        "connect": "연결",
+        "tls": "TLS",
+        "ttfb": "TTFB",
+        "transfer": "전송",
+        "p95": "p95"
       }
     },
     "form": {

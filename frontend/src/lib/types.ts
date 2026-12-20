@@ -76,6 +76,15 @@ export interface MonitorFilters {
   limit: number;
 }
 
+/** Per-phase check timings in integer ms; keys omitted when not applicable. */
+export interface CheckTimings {
+  dns_ms?: number;
+  connect_ms?: number;
+  tls_ms?: number;
+  ttfb_ms?: number;
+  transfer_ms?: number;
+}
+
 /** History point — from GET /monitors/{id}/history */
 export interface HistoryPoint {
   state: 'up' | 'down';
@@ -84,6 +93,7 @@ export interface HistoryPoint {
   error: string | null;
   ssl_days_remaining: number | null;
   checked_at: string;
+  timings?: CheckTimings;
 }
 
 /** Incident — from GET /monitors/{id}/incidents */
@@ -129,6 +139,7 @@ export interface MonitorPatch {
   error?: string;
   checked_at: string;
   timestamp: string;
+  timings?: CheckTimings;
 }
 
 /** Payload from WebSocket monitor_tags_changed messages */
@@ -165,6 +176,7 @@ export interface MonitorStats {
   uptime_30d: UptimeWindowStats;
   ssl?: SSLInfo;
   last_error?: LastErrorInfo;
+  timings_p95?: CheckTimings;
 }
 
 // ─── Heartbeat Types ────────────────────────────────────────────────────────
