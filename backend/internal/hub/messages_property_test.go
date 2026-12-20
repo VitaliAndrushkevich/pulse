@@ -112,7 +112,7 @@ func TestPropertyNewMonitorStatusMessageNoTagsInJSON(t *testing.T) {
 			sslDays = &days
 		}
 
-		msg := NewMonitorStatusMessage(monitorID, state, latencyMs, statusCode, sslDays, errMsg, checkedAt)
+		msg := NewMonitorStatusMessage(monitorID, state, latencyMs, statusCode, sslDays, nil, errMsg, checkedAt)
 
 		data, err := json.Marshal(msg)
 		if err != nil {

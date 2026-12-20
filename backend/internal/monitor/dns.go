@@ -8,6 +8,8 @@ import (
 	"time"
 
 	"github.com/miekg/dns"
+
+	"github.com/VitaliAndrushkevich/pulse/internal/timings"
 )
 
 // DNSResolver abstracts DNS queries for testability.
@@ -104,6 +106,8 @@ func (d *DNSChecker) Check(ctx context.Context, target string, settings json.Raw
 		// Fallback to wall-clock if rtt is zero.
 		result.LatencyMs = int32(time.Since(start).Milliseconds())
 	}
+
+	result.Timings = &Timings{DNSMs: timings.Ms(time.Duration(result.LatencyMs) * time.Millisecond)}
 
 	// Check for NXDOMAIN or other error codes.
 	if resp.Rcode != dns.RcodeSuccess {

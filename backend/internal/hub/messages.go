@@ -1,6 +1,10 @@
 package hub
 
-import "time"
+import (
+	"time"
+
+	"github.com/VitaliAndrushkevich/pulse/internal/timings"
+)
 
 // MessageType constants for WebSocket message envelope.
 const (
@@ -18,14 +22,15 @@ const (
 // Only populated fields represent changed state — clients merge these patches
 // into their local state rather than replacing entire monitor objects.
 type MonitorStatusPayload struct {
-	MonitorID        string  `json:"monitor_id"`
-	State            string  `json:"state"`
-	LatencyMs        int32   `json:"latency_ms"`
-	StatusCode       *int32  `json:"status_code,omitempty"`
-	SSLDaysRemaining *int32  `json:"ssl_days_remaining,omitempty"`
-	Error            string  `json:"error,omitempty"`
-	CheckedAt        string  `json:"checked_at"`
-	Timestamp        string  `json:"timestamp"` // server time when broadcast was issued
+	MonitorID        string           `json:"monitor_id"`
+	State            string           `json:"state"`
+	LatencyMs        int32            `json:"latency_ms"`
+	StatusCode       *int32           `json:"status_code,omitempty"`
+	SSLDaysRemaining *int32           `json:"ssl_days_remaining,omitempty"`
+	Timings          *timings.Timings `json:"timings,omitempty"`
+	Error            string           `json:"error,omitempty"`
+	CheckedAt        string           `json:"checked_at"`
+	Timestamp        string           `json:"timestamp"` // server time when broadcast was issued
 }
 
 // ConnectedPayload is sent to a client immediately after WebSocket upgrade.
@@ -54,6 +59,7 @@ func NewMonitorStatusMessage(
 	latencyMs int32,
 	statusCode *int32,
 	sslDaysRemaining *int32,
+	phaseTimings *timings.Timings,
 	errMsg string,
 	checkedAt time.Time,
 ) Message {
@@ -65,6 +71,7 @@ func NewMonitorStatusMessage(
 			LatencyMs:        latencyMs,
 			StatusCode:       statusCode,
 			SSLDaysRemaining: sslDaysRemaining,
+			Timings:          phaseTimings,
 			Error:            errMsg,
 			CheckedAt:        checkedAt.UTC().Format(time.RFC3339Nano),
 			Timestamp:        time.Now().UTC().Format(time.RFC3339Nano),

@@ -5,9 +5,12 @@ import (
 	"crypto/tls"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
+	"net/http/httptrace"
 	"time"
 
+	"github.com/VitaliAndrushkevich/pulse/internal/timings"
 	"github.com/VitaliAndrushkevich/pulse/internal/version"
 	"github.com/quic-go/quic-go/http3"
 )
@@ -63,6 +66,18 @@ func (h *HTTP3Checker) doCheck(ctx context.Context, target string, settings json
 	}
 	injectCredentials(req, creds)
 
+	// quic-go's http3 transport only emits GotConn/GotFirstResponseByte, so DNS and
+	// handshake cannot be separated; only ttfb (from GotConn) and transfer are reported.
+	var trace timings.Trace
+	ct := trace.ClientTrace()
+	gotFirst := ct.GotFirstResponseByte
+	ct.GetConn = nil
+	ct.GotConn = func(httptrace.GotConnInfo) {
+		trace.Reset(time.Now())
+	}
+	ct.GotFirstResponseByte = gotFirst
+	req = req.WithContext(httptrace.WithClientTrace(req.Context(), ct))
+
 	start := time.Now()
 	resp, err := client.Do(req)
 	latency := time.Since(start)
@@ -75,6 +90,11 @@ func (h *HTTP3Checker) doCheck(ctx context.Context, target string, settings json
 	defer func() {
 		_ = resp.Body.Close()
 	}()
+
+	if _, derr := io.Copy(io.Discard, io.LimitReader(resp.Body, maxDrainBytes)); derr == nil {
+		trace.MarkFinish()
+	}
+	result.Timings = trace.Snapshot()
 
 	statusCode := int32(resp.StatusCode)
 	result.StatusCode = &statusCode

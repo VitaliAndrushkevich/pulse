@@ -1,6 +1,6 @@
 -- name: CreateCheckResult :one
-INSERT INTO check_results (monitor_id, checked_at, state, latency_ms, status_code, error, ssl_days_remaining)
-VALUES ($1, $2, $3, $4, $5, $6, $7)
+INSERT INTO check_results (monitor_id, checked_at, state, latency_ms, status_code, error, ssl_days_remaining, timings)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 RETURNING *;
 
 -- name: ListCheckResultsByMonitor :many
@@ -38,3 +38,17 @@ WHERE monitor_id = $1
   AND ssl_days_remaining IS NOT NULL
 ORDER BY checked_at DESC
 LIMIT 1;
+
+-- name: GetMonitorTimingsP95 :one
+-- p95 per phase as a JSON object; phases never observed in the window are omitted.
+SELECT COALESCE(jsonb_strip_nulls(jsonb_build_object(
+  'dns_ms',      round(percentile_cont(0.95) WITHIN GROUP (ORDER BY (timings->>'dns_ms')::numeric)      FILTER (WHERE timings ? 'dns_ms'))::int,
+  'connect_ms',  round(percentile_cont(0.95) WITHIN GROUP (ORDER BY (timings->>'connect_ms')::numeric)  FILTER (WHERE timings ? 'connect_ms'))::int,
+  'tls_ms',      round(percentile_cont(0.95) WITHIN GROUP (ORDER BY (timings->>'tls_ms')::numeric)      FILTER (WHERE timings ? 'tls_ms'))::int,
+  'ttfb_ms',     round(percentile_cont(0.95) WITHIN GROUP (ORDER BY (timings->>'ttfb_ms')::numeric)     FILTER (WHERE timings ? 'ttfb_ms'))::int,
+  'transfer_ms', round(percentile_cont(0.95) WITHIN GROUP (ORDER BY (timings->>'transfer_ms')::numeric) FILTER (WHERE timings ? 'transfer_ms'))::int
+)), '{}'::jsonb)::jsonb AS p95
+FROM check_results
+WHERE monitor_id = $1
+  AND checked_at >= $2
+  AND timings IS NOT NULL;

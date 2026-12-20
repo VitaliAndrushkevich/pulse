@@ -10,6 +10,8 @@ import (
 	"net"
 	"strings"
 	"time"
+
+	"github.com/VitaliAndrushkevich/pulse/internal/timings"
 )
 
 // SMTPDialer abstracts TCP dialing for testability.
@@ -34,6 +36,13 @@ type SMTPChecker struct {
 
 // Check executes an SMTP handshake check against the given target.
 func (c *SMTPChecker) Check(ctx context.Context, target string, settings json.RawMessage) Result {
+	var trace timings.Trace
+	result := c.check(ctx, target, settings, &trace)
+	result.Timings = trace.Snapshot()
+	return result
+}
+
+func (c *SMTPChecker) check(ctx context.Context, target string, settings json.RawMessage, trace *timings.Trace) Result {
 	start := time.Now()
 	result := Result{
 		CheckedAt: time.Now().UTC(),
@@ -48,13 +57,17 @@ func (c *SMTPChecker) Check(ctx context.Context, target string, settings json.Ra
 	}
 
 	// Get or create dialer.
-	dialer := c.dialer
-	if dialer == nil {
-		dialer = &defaultSMTPDialer{}
+	// Connect. The default path times DNS and connect separately; an injected
+	// dialer (tests) is opaque, so only the combined connect time is known.
+	var conn net.Conn
+	var err error
+	if c.dialer == nil {
+		conn, err = timings.DialTimed(ctx, &net.Dialer{}, "tcp", address, trace)
+	} else {
+		trace.ConnStart = time.Now()
+		conn, err = c.dialer.DialContext(ctx, "tcp", address)
+		trace.ConnEnd = time.Now()
 	}
-
-	// Connect.
-	conn, err := dialer.DialContext(ctx, "tcp", address)
 	if err != nil {
 		result.State = "down"
 		result.Error = fmt.Sprintf("smtp: connection failed: %v", err)
@@ -74,12 +87,14 @@ func (c *SMTPChecker) Check(ctx context.Context, target string, settings json.Ra
 				ServerName:         extractHost(address),
 				InsecureSkipVerify: s.SkipTLSVerify, //nolint:gosec // skip_tls_verify is an explicit per-monitor opt-in
 			})
+			tlsStart := time.Now()
 			if err := tlsConn.HandshakeContext(ctx); err != nil {
 				result.State = "down"
 				result.Error = fmt.Sprintf("smtp: implicit TLS handshake failed: %v", err)
 				result.LatencyMs = int32(time.Since(start).Milliseconds())
 				return result
 			}
+			trace.MarkTLS(tlsStart)
 			state := tlsConn.ConnectionState()
 			if len(state.PeerCertificates) > 0 {
 				peerCert = state.PeerCertificates[0]
@@ -93,6 +108,9 @@ func (c *SMTPChecker) Check(ctx context.Context, target string, settings json.Ra
 
 	// Read greeting (220).
 	greeting, err := readSMTPResponse(reader)
+	if err == nil {
+		trace.MarkFirstByte()
+	}
 	if err != nil {
 		result.State = "down"
 		result.Error = fmt.Sprintf("smtp: greeting read error: %v", err)
@@ -177,12 +195,15 @@ func (c *SMTPChecker) Check(ctx context.Context, target string, settings json.Ra
 				InsecureSkipVerify: s.SkipTLSVerify, //nolint:gosec // skip_tls_verify is an explicit per-monitor opt-in
 			})
 
+			tlsStart := time.Now()
 			if err := tlsConn.HandshakeContext(ctx); err != nil {
 				result.State = "down"
 				result.Error = fmt.Sprintf("smtp: TLS handshake failed: %v", err)
 				result.LatencyMs = int32(time.Since(start).Milliseconds())
 				return result
 			}
+
+			trace.MarkTLS(tlsStart)
 
 			// Get peer certificate.
 			state := tlsConn.ConnectionState()

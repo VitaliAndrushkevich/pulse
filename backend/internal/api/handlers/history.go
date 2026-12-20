@@ -12,6 +12,7 @@ import (
 
 	db "github.com/VitaliAndrushkevich/pulse/internal/store/postgres"
 	"github.com/VitaliAndrushkevich/pulse/internal/store/timescale"
+	"github.com/VitaliAndrushkevich/pulse/internal/timings"
 )
 
 // HistoryHandler provides the monitor history endpoint.
@@ -31,6 +32,7 @@ type historyPointResponse struct {
 	StatusCode       *int32  `json:"status_code,omitempty"`
 	Error            *string `json:"error,omitempty"`
 	SslDaysRemaining *int32  `json:"ssl_days_remaining,omitempty"`
+	Timings          *timings.Timings `json:"timings,omitempty"`
 	CheckedAt        string  `json:"checked_at"`
 }
 
@@ -264,6 +266,7 @@ func (h *HistoryHandler) GetHistory(c *gin.Context) {
 				StatusCode:       pt.StatusCode,
 				Error:            pt.Error,
 				SslDaysRemaining: pt.SslDaysRemaining,
+				Timings:          pt.Timings,
 				CheckedAt:        pt.CheckedAt.Format(time.RFC3339),
 			})
 		}

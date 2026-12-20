@@ -8,17 +8,23 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/VitaliAndrushkevich/pulse/internal/timings"
+
 	db "github.com/VitaliAndrushkevich/pulse/internal/store/postgres"
 )
+
+// Timings is the per-check phase breakdown (see package timings).
+type Timings = timings.Timings
 
 // Result is the protocol-neutral outcome of a single monitor check.
 type Result struct {
 	MonitorID        uuid.UUID
 	State            string // "up" or "down"
 	LatencyMs        int32
-	StatusCode       *int32 // HTTP-only
-	SSLDaysRemaining *int32 // HTTPS-only
-	Error            string // empty on success
+	StatusCode       *int32   // HTTP-only
+	SSLDaysRemaining *int32   // HTTPS-only
+	Error            string   // empty on success
+	Timings          *Timings // optional phase breakdown; nil when not measured
 	CheckedAt        time.Time
 }
 

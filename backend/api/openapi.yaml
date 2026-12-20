@@ -3793,6 +3793,8 @@ components:
           type: integer
           nullable: true
           description: Days until SSL certificate expires (HTTPS monitors only)
+        timings:
+          $ref: "#/components/schemas/CheckTimings"
         checked_at:
           type: string
           format: date-time
@@ -4087,6 +4089,27 @@ components:
         total_pages:
           type: integer
 
+    CheckTimings:
+      type: object
+      description: >
+        Per-check phase timings in whole milliseconds. Keys that do not apply to
+        the monitor type (or were not observed) are omitted. Also sent as `timings`
+        in the WebSocket `monitor_status` payload. Measured for http (dns, connect,
+        tls, ttfb, transfer), http3 (ttfb, transfer), tcp (dns, connect), dns (dns),
+        smtp (dns, connect, tls, ttfb = server greeting) and websocket (dns, connect,
+        tls, ttfb = upgrade response). `latency_ms` is unchanged.
+      properties:
+        dns_ms:
+          type: integer
+        connect_ms:
+          type: integer
+        tls_ms:
+          type: integer
+        ttfb_ms:
+          type: integer
+        transfer_ms:
+          type: integer
+
     MonitorStatsResponse:
       type: object
       required: [monitor_id, uptime_24h, uptime_30d]
@@ -4102,6 +4125,10 @@ components:
           $ref: "#/components/schemas/SSLInfo"
         last_error:
           $ref: "#/components/schemas/LastErrorInfo"
+        timings_p95:
+          allOf:
+            - $ref: "#/components/schemas/CheckTimings"
+          description: 95th percentile of each phase over the last 24 hours. Phases never measured in the window are omitted; the whole field is omitted when no check has timings.
 
     UptimeWindowStats:
       type: object

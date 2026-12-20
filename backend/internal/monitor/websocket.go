@@ -6,11 +6,14 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"net"
 	"net/http"
 	"strings"
 	"time"
 
 	"github.com/gorilla/websocket"
+
+	"github.com/VitaliAndrushkevich/pulse/internal/timings"
 )
 
 // WebSocketSettings holds optional configuration for the WebSocket checker.
@@ -97,9 +100,42 @@ func (w *WebSocketChecker) check(ctx context.Context, target string, settings js
 		dialer.TLSClientConfig = &tls.Config{InsecureSkipVerify: true}
 	}
 
+	// Time DNS, connect and TLS by owning the dial; ttfb is the upgrade response
+	// (from the end of the last connection phase to DialContext returning).
+	var trace timings.Trace
+	plain := &net.Dialer{}
+	dialer.NetDialContext = func(ctx context.Context, network, addr string) (net.Conn, error) {
+		return timings.DialTimed(ctx, plain, network, addr, &trace)
+	}
+	dialer.NetDialTLSContext = func(ctx context.Context, network, addr string) (net.Conn, error) {
+		raw, err := timings.DialTimed(ctx, plain, network, addr, &trace)
+		if err != nil {
+			return nil, err
+		}
+		cfg := &tls.Config{}
+		if dialer.TLSClientConfig != nil {
+			cfg = dialer.TLSClientConfig.Clone()
+		}
+		if cfg.ServerName == "" {
+			cfg.ServerName, _, _ = net.SplitHostPort(addr)
+		}
+		tlsConn := tls.Client(raw, cfg)
+		tlsStart := time.Now()
+		if err := tlsConn.HandshakeContext(ctx); err != nil {
+			_ = raw.Close()
+			return nil, err
+		}
+		trace.MarkTLS(tlsStart)
+		return tlsConn, nil
+	}
+
 	start := time.Now()
 	conn, resp, err := dialer.DialContext(ctx, target, header)
 	latency := time.Since(start)
+	if err == nil || resp != nil {
+		trace.MarkFirstByte()
+	}
+	result.Timings = trace.Snapshot()
 	result.LatencyMs = int32(latency.Milliseconds())
 
 	if resp != nil && resp.Body != nil {

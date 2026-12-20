@@ -54,6 +54,7 @@ type CheckResult struct {
 	Error            *string   `db:"error" json:"error"`
 	CreatedAt        time.Time `db:"created_at" json:"created_at"`
 	SslDaysRemaining *int32    `db:"ssl_days_remaining" json:"ssl_days_remaining"`
+	Timings          []byte    `db:"timings" json:"timings"`
 }
 
 type DeliveryLog struct {
